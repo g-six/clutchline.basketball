@@ -2,12 +2,31 @@ AWSTemplateFormatVersion: '2010-09-09'
 Description: Clutchline single-game Fargate worker infrastructure
 Parameters:
   GpuType:
-    Type: String
+    Type: CommaDelimitedList
     AllowedValues: [g5.xlarge, g6.xlarge, g6e.xlarge]
     Default: g5.xlarge
+  GpuCapacity:
+    Type: String
+    AllowedValues: [SPOT, EC2]
+    Default: SPOT
   GpuZone:
     Type: String
     Default: ''
+  GpuZoneSecondary:
+    Type: String
+    Default: ''
+  GpuZoneTertiary:
+    Type: String
+    Default: ''
+  GpuCidr:
+    Type: String
+    Default: 10.72.2.0/24
+  GpuCidrSecondary:
+    Type: String
+    Default: 10.72.48.0/24
+  GpuCidrTertiary:
+    Type: String
+    Default: 10.72.80.0/24
   GpuTag:
     Type: String
     Default: ''
@@ -18,6 +37,9 @@ Parameters:
     Default: ''
 Conditions:
   EnableGpu: !Not [!Equals [!Ref GpuTag, '']]
+  GpuOnDemand: !Equals [!Ref GpuCapacity, EC2]
+  EnableGpuSecondary: !And [!Condition EnableGpu, !Not [!Equals [!Ref GpuZoneSecondary, '']]]
+  EnableGpuTertiary: !And [!Condition EnableGpu, !Not [!Equals [!Ref GpuZoneTertiary, '']]]
   ManageGeminiSecret: !Equals [!Ref GeminiSecretArn, '']
 Resources:
   GeminiSecret:
@@ -391,13 +413,41 @@ Resources:
     Properties:
       VpcId: !Ref Network
       AvailabilityZone: !Ref GpuZone
-      CidrBlock: 10.72.2.0/24
+      CidrBlock: !Ref GpuCidr
       MapPublicIpOnLaunch: true
   GpuRoute:
     Condition: EnableGpu
     Type: AWS::EC2::SubnetRouteTableAssociation
     Properties:
       SubnetId: !Ref GpuSubnet
+      RouteTableId: !Ref Routes
+  GpuSubnetSecondary:
+    Condition: EnableGpuSecondary
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Network
+      AvailabilityZone: !Ref GpuZoneSecondary
+      CidrBlock: !Ref GpuCidrSecondary
+      MapPublicIpOnLaunch: true
+  GpuRouteSecondary:
+    Condition: EnableGpuSecondary
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref GpuSubnetSecondary
+      RouteTableId: !Ref Routes
+  GpuSubnetTertiary:
+    Condition: EnableGpuTertiary
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Network
+      AvailabilityZone: !Ref GpuZoneTertiary
+      CidrBlock: !Ref GpuCidrTertiary
+      MapPublicIpOnLaunch: true
+  GpuRouteTertiary:
+    Condition: EnableGpuTertiary
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref GpuSubnetTertiary
       RouteTableId: !Ref Routes
   GpuPool:
     Condition: EnableGpu
@@ -406,13 +456,16 @@ Resources:
     Properties:
       Type: MANAGED
       ComputeResources:
-        Type: SPOT
-        AllocationStrategy: SPOT_CAPACITY_OPTIMIZED
+        Type: !Ref GpuCapacity
+        AllocationStrategy: !If [GpuOnDemand, BEST_FIT_PROGRESSIVE, SPOT_CAPACITY_OPTIMIZED]
         MinvCpus: 0
         MaxvCpus: 4
-        InstanceTypes: [!Ref GpuType]
+        InstanceTypes: !Ref GpuType
         InstanceRole: !GetAtt GpuProfile.Arn
-        Subnets: [!Ref GpuSubnet]
+        Subnets:
+          - !Ref GpuSubnet
+          - !If [EnableGpuSecondary, !Ref GpuSubnetSecondary, !Ref 'AWS::NoValue']
+          - !If [EnableGpuTertiary, !Ref GpuSubnetTertiary, !Ref 'AWS::NoValue']
         SecurityGroupIds: [!Ref WorkerSecurityGroup]
         Ec2Configuration:
           - ImageType: ECS_AL2023_NVIDIA

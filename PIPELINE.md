@@ -76,7 +76,7 @@ Set `AWS_DEFAULT_REGION=us-west-2` in `.env` and remove any conflicting `AWS_REG
 
 The new stack has separate S3 buckets, CloudFront domain, ECR images, secrets and logs. No Singapore data is copied. Use a new job ID. Existing checkpoints are region and bucket specific. For rollback restore the saved launcher file and Singapore region settings. Before retiring Singapore, verify the target account, explicitly use `--region ap-southeast-1` for the old stack and review section 6. Public links to the old distribution stop working when you remove it.
 
-## Qwen on EC2 GPU Spot
+## Qwen on EC2 GPUs
 
 This optional MP4 path uses AWS Batch. Gemini stays the default for existing commands. For a Qwen-only run, skip the Gemini setup in section 2. Set these values in your private `.env` before deploying.
 
@@ -93,7 +93,7 @@ PUBLISH_SITE=false
 
 Replace the example URL and team assignments. You can also use `--video-file game.mp4`. Set `PUBLISH_SITE=true` to publish stats and eligible replay links publicly. To add timestamped replays, set `YOUTUBE_API_KEY` and pass `--youtube-replay "https://youtu.be/VIDEO_ID"` for the matching full-length recording. This leaves visibility unchanged and requires no owner OAuth.
 
-Check your region's **All G and VT Spot Instance Requests** quota for at least four vCPUs. Deployment uses `ec2:DescribeInstanceTypeOfferings` to choose a single available type in preference order g5.xlarge, g6.xlarge, g6e.xlarge. A dedicated public GPU subnet is placed in a matching standard availability zone. Use `GPU_INSTANCE_TYPE` or `GPU_ZONE` in .env to narrow the selection. An offering does not guarantee immediate Spot capacity or Batch acceptance. The deploying identity needs permissions to manage Batch compute environments, job queues and job definitions, EC2 launch templates, IAM instance profiles and service-linked roles for Batch and EC2 Spot. Keep the flag enabled across deployments. Wait for active jobs to finish before updating the stack.
+Check your region's **All G and VT Spot Instance Requests** quota for at least four vCPUs. Deployment uses `ec2:DescribeInstanceTypeOfferings` to configure Batch with compatible `g5.xlarge`, `g6.xlarge`, and `g6e.xlarge` offerings across up to three standard availability zones. Batch can choose among those pools with the compute environment configured for four vCPUs. Set `GPU_INSTANCE_TYPE` or `GPU_ZONE` in `.env` to narrow the selection. An offering does not guarantee launch capacity. For an explicit On-Demand deployment, run `GPU_ON_DEMAND=true pnpm deploy:aws` and check that the **Running On-Demand G and VT instances** quota allows at least four vCPUs. The deploying identity needs permissions to manage Batch compute environments, job queues and job definitions, EC2 launch templates, IAM instance profiles and service-linked roles for Batch and EC2 Spot. Keep `ENABLE_QWEN_SPOT` enabled across deployments. Wait for active jobs to finish before updating the stack.
 
 ```bash
 pnpm run deploy:aws

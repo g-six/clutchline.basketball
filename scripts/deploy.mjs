@@ -158,15 +158,34 @@ async function deploy() {
   console.log("Deploying", stack, "in", account, region);
   const parameters = [];
   if (gpu) {
-    const choices = offerings(region, aws);
-    const selected = choices.find(({type, zone}) =>
-      (!env.GPU_INSTANCE_TYPE || env.GPU_INSTANCE_TYPE === type) &&
-      (!env.GPU_ZONE || env.GPU_ZONE === zone));
-    if (!selected) throw new Error(
+    const choices = offerings(region, aws).filter(
+      ({ type, zone }) =>
+        (!env.GPU_INSTANCE_TYPE || env.GPU_INSTANCE_TYPE === type) &&
+        (!env.GPU_ZONE || env.GPU_ZONE === zone),
+    );
+    if (!choices.length) throw new Error(
       `No matching Qwen GPU in ${region}. Check GPU_INSTANCE_TYPE and GPU_ZONE with pnpm gpu:regions ${region}.`,
     );
-    console.log("GPU Spot", selected.type, selected.zone);
-    parameters.push("GpuType=" + selected.type, "GpuZone=" + selected.zone);
+    const zones = [...new Set(choices.map(({ zone }) => zone))].slice(0, 3);
+    const types = [...new Set(choices
+      .filter(({ zone }) => zones.includes(zone))
+      .map(({ type }) => type))];
+    const onDemand = env.GPU_ON_DEMAND === "true";
+    console.log(onDemand ? "GPU On-Demand" : "GPU Spot", types.join(", "), zones.join(", "));
+    parameters.push(
+      "GpuType=" + types.join(","),
+      "GpuCapacity=" + (onDemand ? "EC2" : "SPOT"),
+    );
+    for (const [index, suffix] of ["", "Secondary", "Tertiary"].entries()) {
+      const zone = zones[index];
+      parameters.push("GpuZone" + suffix + "=" + (zone ?? ""));
+      if (zone) {
+        // A different CIDR lets CloudFormation replace a subnet before deleting it.
+        const zoneIndex = zone.charCodeAt(zone.length - 1) - "a".charCodeAt(0);
+        const subnet = 16 + index * 32 + zoneIndex;
+        parameters.push(`GpuCidr${suffix}=10.72.${subnet}.0/24`);
+      }
+    }
   }
   console.log("Applying CloudFormation stack...");
   console.log(

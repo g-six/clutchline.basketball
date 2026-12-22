@@ -83,6 +83,8 @@ put-secret-value)
   ;;
 describe-instance-type-offerings)
   if [ -f unavailable ]; then echo '[]'
+  elif [ -f alternatives ]; then
+    echo '[["g6.xlarge","us-east-1c"],["g5.xlarge","us-east-1b"],["g6.xlarge","us-east-1d"]]'
   else echo '[["g6.xlarge","us-east-1c"]]'
   fi ;;
 get-caller-identity) echo 123456789012 ;;
@@ -194,8 +196,25 @@ esac`,
   const gpu = JSON.parse(readFileSync(cwd + "/task.json", "utf8")).containerDefinitions[0];
   assert.deepEqual(gpu.secrets, []);
   assert.ok(gpu.environment.some(e => e.name === "GPU_DEFINITION" && e.value === "gpu:1"));
-  assert.match(readFileSync(cwd + "/commands", "utf8"), /GpuTag=worker-.*GpuType=g6.xlarge GpuZone=us-east-1c/);
+  assert.match(readFileSync(cwd + "/commands", "utf8"), /GpuTag=worker-.*GpuType=g6\.xlarge GpuCapacity=SPOT GpuZone=us-east-1c/);
   assert.match(readFileSync(cwd + "/archive", "utf8"), /deploy\/Gpu.Dockerfile/);
+  writeFileSync(cwd + "/commands", "");
+  writeFileSync(cwd + "/alternatives", "");
+  deploy();
+  const diversified = readFileSync(cwd + "/commands", "utf8");
+  assert.match(diversified, /GpuType=g5\.xlarge,g6\.xlarge GpuCapacity=SPOT/);
+  assert.match(diversified, /GpuZone=us-east-1b GpuCidr=10\.72\.17\.0\/24/);
+  assert.match(diversified, /GpuZoneSecondary=us-east-1c GpuCidrSecondary=10\.72\.50\.0\/24/);
+  assert.match(diversified, /GpuZoneTertiary=us-east-1d GpuCidrTertiary=10\.72\.83\.0\/24/);
+  direct.GPU_ON_DEMAND = "true";
+  direct.GPU_INSTANCE_TYPE = "g6.xlarge";
+  direct.GPU_ZONE = "us-east-1d";
+  writeFileSync(cwd + "/commands", "");
+  deploy();
+  assert.match(
+    readFileSync(cwd + "/commands", "utf8"),
+    /GpuType=g6\.xlarge GpuCapacity=EC2 GpuZone=us-east-1d .*GpuZoneSecondary= GpuZoneTertiary=/,
+  );
 });
 
 test("Oregon GPU selection excludes Local Zones and unsupported devices", async () => {

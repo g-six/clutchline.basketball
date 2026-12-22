@@ -229,7 +229,7 @@ async function main() {
       CHUNK_SECONDS: "20",
       OVERLAP_SECONDS: "2",
     });
-    console.log("Qwen GPU Spot · Gemini fallback", fallback ? "enabled" : "disabled");
+    console.log("Qwen GPU · Gemini fallback", fallback ? "enabled" : "disabled");
   }
   if (values.economy) {
     Object.assign(params, {

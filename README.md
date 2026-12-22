@@ -10,7 +10,7 @@ For Oregon use `AWS_DEFAULT_REGION=us-west-2` and check `pnpm gpu:regions us-wes
 
 Set `ENABLE_QWEN_SPOT=true` and `YOUTUBE_AUTO_UPLOAD=false` in `.env`, configure your team colors, then run `pnpm run deploy:aws`. Try `pnpm analyze --qwen --video-file game.mp4 --start-from 00:38 --duration 98` for a one-minute sample. Fargate prepares frames and publishes results. AWS Batch runs Qwen2.5-VL-7B on EC2 GPU Spot and scales back to zero. AWS charges apply. A Qwen-only deployment can omit both Gemini credentials. Add `--gemini-fallback` only to enable paid review of uncertain windows on a deployment with a Gemini key.
 
-See [GPU quotas, deployment, replay links, costs and recovery](PIPELINE.md#qwen-on-ec2-gpu-spot). Use a fresh job ID when switching providers. The local hybrid benchmark remains separate.
+See [GPU quotas, deployment, replay links, costs and recovery](PIPELINE.md#qwen-on-ec2-gpus). Use a fresh job ID when switching providers. The local hybrid benchmark remains separate.
 
 ## Reduce video analysis costs
 
