@@ -4,6 +4,10 @@ Start with the [deployment and game run guide](PIPELINE.md). Use `pnpm run deplo
 
 One ECS RunTask invocation processes one YouTube game, direct HTTPS MP4 or local MP4. The container runs `python -m src.main`, writes JSON logs to stdout, uploads the results and exits. No listening port or persistent service is needed.
 
+## Reduce video analysis costs
+
+For a new job, add `--economy` for 2 FPS, medium resolution, low thinking and 300-second windows with 10 seconds of overlap. Keep previous settings when resuming. See [cost reporting, budgets and the local Gemini/Qwen pilot](hybrid/README.md) for an experiment using a direct MP4 link and existing event exports.
+
 ## Run a game with pnpm
 
 After deploying the task once, install Node.js 22.9+, pnpm, AWS CLI v2 and run `pnpm install` on the launching machine. Configure AWS credentials with ecs:RunTask, ecs:DescribeTasks, iam:PassRole for both task roles and s3:GetObject for outputs. For manual deployment, uncomment the infrastructure variables in `.env` and replace the example AWS values. Use comma-separated subnet and security group IDs. Keep the Gemini key in Secrets Manager.
@@ -95,6 +99,8 @@ Names are joined locally by team and exact digits. Missing entries and UNKNOWN p
 `pnpm analyze` shows elapsed time, the current processing step, video ranges and completed chunks as CloudWatch logs arrive. To monitor an existing job independently, run `pnpm task:logs <task-id-or-arn> --follow`. See [monitoring and recovery](PIPELINE.md#5-monitor-verify-and-recover).
 
 ## Recovery and results
+
+For multiple failed attempts with different job IDs, [preview and reuse compatible MP4 chunks](PIPELINE.md#reuse-chunks-from-several-failed-mp4-jobs) with `pnpm recover` before relaunching.
 
 The managed results bucket expires new outputs and checkpoints after **seven days per object**. Download results and resume interrupted jobs promptly. Local copies, uploaded rosters and public pages are unaffected. For manual infrastructure, copy the `ExpireJobArtifacts` lifecycle rule from `deploy/stack.yaml` into the results bucket configuration.
 

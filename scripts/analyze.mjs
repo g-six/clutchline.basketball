@@ -58,10 +58,11 @@ async function main() {
       "job-id": { type: "string" },
       help: { type: "boolean" },
       "dry-run": { type: "boolean" },
+      economy: { type: "boolean" },
     },
   });
   const usage =
-    'pnpm analyze (<youtube-url> | --video-url HTTPS_URL | --video-file FILE) [--youtube-replay URL] [--youtube-title TITLE] [--youtube-privacy unlisted|private|public] [--court-calibration FILE] [--home-color "White"] [--away-color "Navy"] [--home-hex "#FFFFFF"] [--away-hex "#007850"] [--home-team "Lions"] [--away-team "Bears"] [--start-from MM:SS] [--duration SECONDS] [--job-id ID] [--dry-run]';
+    'pnpm analyze (<youtube-url> | --video-url HTTPS_URL | --video-file FILE) [--youtube-replay URL] [--youtube-title TITLE] [--youtube-privacy unlisted|private|public] [--court-calibration FILE] [--home-color "White"] [--away-color "Navy"] [--home-hex "#FFFFFF"] [--away-hex "#007850"] [--home-team "Lions"] [--away-team "Bears"] [--start-from MM:SS] [--duration SECONDS] [--job-id ID] [--economy] [--dry-run]';
   if (values.help) return console.log(usage);
   const mp4 = positionals.length === 0;
   if (
@@ -200,8 +201,37 @@ async function main() {
     "OVERLAP_SECONDS",
     "VIDEO_FPS",
     "PUBLISH_SITE",
+    "GEMINI_MEDIA_RESOLUTION",
+    "GEMINI_THINKING_LEVEL",
+    "INPUT_USD_PER_MILLION",
+    "OUTPUT_USD_PER_MILLION",
+    "JOB_BUDGET_USD",
   ]) {
     if (env[key]) params[key] = env[key];
+  }
+  if (values.economy) {
+    Object.assign(params, {
+      VIDEO_FPS: "2",
+      CHUNK_SECONDS: "300",
+      OVERLAP_SECONDS: "10",
+      GEMINI_MEDIA_RESOLUTION: "MEDIUM",
+      GEMINI_THINKING_LEVEL: "LOW",
+    });
+  }
+  if (
+    params.JOB_BUDGET_USD ||
+    params.INPUT_USD_PER_MILLION ||
+    params.OUTPUT_USD_PER_MILLION
+  ) {
+    for (const key of [
+      "INPUT_USD_PER_MILLION",
+      "OUTPUT_USD_PER_MILLION",
+      "JOB_BUDGET_USD",
+    ]) {
+      if (key === "JOB_BUDGET_USD" && !params[key]) continue;
+      if (!Number.isFinite(Number(params[key])) || Number(params[key]) <= 0)
+        throw new Error("Set a positive " + key + " for cost reporting.");
+    }
   }
   const environment = Object.entries(params)
     .filter(([, value]) => value !== undefined)
@@ -316,6 +346,20 @@ async function main() {
     );
     if (manifest.job_id !== job || manifest.status !== "success")
       throw new Error("Unexpected manifest");
+    if (manifest.attempt_token_usage)
+      console.log(
+        "Tokens this attempt",
+        manifest.attempt_token_usage.total_token_count ?? 0,
+        "· Including reused chunks",
+        manifest.token_usage.total_token_count ?? 0,
+      );
+    if (manifest.estimated_job_usd != null)
+      console.log(
+        "Estimated model cost · this attempt $" +
+          manifest.estimated_attempt_usd.toFixed(4) +
+          " · whole game $" +
+          manifest.estimated_job_usd.toFixed(4),
+      );
     if (manifest.site_url) console.log("Game site", manifest.site_url);
     if (manifest.youtube_url)
       console.log("YouTube", manifest.youtube_url, manifest.youtube_privacy);

@@ -1,4 +1,3 @@
-import hashlib
 import json
 import os
 import re
@@ -14,6 +13,7 @@ from pydantic import ValidationError
 from . import analyzer
 from .aggregator import export, merge
 from .config import Config
+from .cost import Meter
 from .progress import log
 from .s3_io import Store
 from .schemas import Chunk, Roster
@@ -56,18 +56,7 @@ def run(cfg, store, stop):
 
 
 def process(cfg, store, stop, started, path=None, meta=None, calibration=None):
-    inputs = cfg.model_dump(
-        exclude={"gemini_api_key", "roster_s3_key", "home_team_name", "away_team_name"}
-    )
-    inputs.pop("media_request_id")
-    if meta:
-        inputs["source_sha256"] = meta["source_sha256"]
-    # Keep existing full-video checkpoints compatible.
-    if cfg.start_from_seconds == 0:
-        inputs.pop("start_from_seconds")
-    fingerprint = hashlib.sha256(
-        json.dumps([1, inputs], sort_keys=True).encode()
-    ).hexdigest()
+    fingerprint = cfg.checkpoint_fingerprint(meta)
     state = {
         "job_id": cfg.job_id,
         "fingerprint": fingerprint,
@@ -79,6 +68,7 @@ def process(cfg, store, stop, started, path=None, meta=None, calibration=None):
         "token_usage": Counter(),
     }
     state.update(meta or {})
+    meter = Meter(cfg, state)
     events = []
     api = None
     previous_end = 0
@@ -101,6 +91,16 @@ def process(cfg, store, stop, started, path=None, meta=None, calibration=None):
             name = f"chunk_{index}.json"
             raw = store.read(store.prefix + "checkpoints/" + name, optional=True)
             if raw is None:
+                if not meter.allowed():
+                    log(
+                        "budget_stop",
+                        job_id=cfg.job_id,
+                        limit=cfg.job_budget_usd,
+                        spent=state["estimated_job_usd"],
+                    )
+                    raise ValueError(
+                        "Job budget reached or usage missing. Check billing before resuming."
+                    )
                 stop.interruptible = True
                 try:
                     stop.check()
@@ -140,13 +140,11 @@ def process(cfg, store, stop, started, path=None, meta=None, calibration=None):
             if raw is None:
                 store.checkpoint(name, chunk.model_dump())
             state["chunks_processed"] += 1
-            state["token_usage"].update(
-                {
-                    k: v
-                    for k, v in chunk.usage.items()
-                    if k.endswith("token_count") and isinstance(v, int)
-                }
-            )
+            amount = meter.record(chunk.usage, raw is not None)
+            if state.get("estimated_job_usd") is not None:
+                state["projected_job_usd"] = round(
+                    state["estimated_job_usd"] * len(windows) / (index + 1), 6
+                )
             log(
                 "chunk_complete",
                 job_id=cfg.job_id,
@@ -155,6 +153,11 @@ def process(cfg, store, stop, started, path=None, meta=None, calibration=None):
                 end=end,
                 resumed=raw is not None,
                 event_count=len(chunk.events),
+                tokens=chunk.usage.get("total_token_count"),
+                estimated_chunk_usd=amount,
+                estimated_job_usd=state.get("estimated_job_usd"),
+                estimated_attempt_usd=state.get("estimated_attempt_usd"),
+                projected_job_usd=state.get("projected_job_usd"),
             )
             merge(events, chunk, previous_end)
             previous_end = end
@@ -179,7 +182,7 @@ def process(cfg, store, stop, started, path=None, meta=None, calibration=None):
                 for side in ("HOME", "AWAY")
                 if os.getenv(side + "_HEX")
             }
-            if path and len(swatches) < 2 and events:
+            if path and len(swatches) < 2 and events and meter.allowed():
                 log("jersey_sampling")
                 from .jersey import extract
 
@@ -188,13 +191,8 @@ def process(cfg, store, stop, started, path=None, meta=None, calibration=None):
                     sampled, usage = extract(
                         api or analyzer.client(cfg), cfg, path, events, stop
                     )
-                    state["token_usage"].update(
-                        {
-                            k: v
-                            for k, v in usage.items()
-                            if k.endswith("token_count") and isinstance(v, int)
-                        }
-                    )
+                    if usage:
+                        meter.record(usage)
                     state["sampled_jersey_hex"] = sampled
                     swatches = {**sampled, **swatches}
                 except Exception as exc:  # noqa: BLE001 - optional styling must not block stats

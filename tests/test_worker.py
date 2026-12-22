@@ -213,3 +213,58 @@ class Worker(unittest.TestCase):
             request["contents"][0]["parts"][0]["videoMetadata"],
             {"start_offset": "285s", "end_offset": "585s", "fps": 2.0},
         )
+
+    @patch("src.analyzer.client")
+    @patch("src.analyzer.analyze")
+    def test_cost_stop_resume(self, analyze, client):
+        cfg = self.cfg.model_copy(
+            update={
+                "input_usd_per_million": 2.0,
+                "output_usd_per_million": 4.0,
+                "job_budget_usd": 0.001,
+            }
+        )
+        self.assertEqual(
+            cfg.checkpoint_fingerprint(None), self.cfg.checkpoint_fingerprint(None)
+        )
+        self.assertNotEqual(
+            cfg.checkpoint_fingerprint(None),
+            cfg.model_copy(
+                update={"gemini_media_resolution": "MEDIUM"}
+            ).checkpoint_fingerprint(None),
+        )
+        analyze.return_value = (
+            [],
+            {
+                "prompt_token_count": 500,
+                "candidates_token_count": 50,
+                "thoughts_token_count": 50,
+                "total_token_count": 600,
+            },
+        )
+        with self.assertRaisesRegex(ValueError, "budget reached"):
+            run(cfg, self.store, Shutdown())
+        self.assertEqual(analyze.call_count, 1)
+        self.assertIn("jobs/test/checkpoints/chunk_0.json", self.files)
+        run(cfg.model_copy(update={"job_budget_usd": 1.0}), self.store, Shutdown())
+        manifest = json.loads(self.files["output/job_manifest.json"])
+        self.assertEqual(manifest["estimated_attempt_usd"], 0.0014)
+        self.assertEqual(manifest["estimated_job_usd"], 0.0028)
+        self.assertEqual(manifest["token_usage"]["total_token_count"], 1200)
+        self.assertEqual(manifest["attempt_token_usage"]["total_token_count"], 600)
+        self.assertEqual(analyze.call_count, 2)
+
+    @patch("src.analyzer.generate")
+    def test_economy_request(self, generate):
+        generate.return_value = Mock(
+            candidates=[Mock(finish_reason="STOP")],
+            text='{"events":[]}',
+            usage_metadata=None,
+        )
+        cfg = self.cfg.model_copy(
+            update={"gemini_thinking_level": "LOW", "gemini_media_resolution": "MEDIUM"}
+        )
+        analyzer.analyze(Mock(), cfg, 0, 100, clip_uri="clip")
+        settings = generate.call_args.kwargs["config"]
+        self.assertEqual(settings.media_resolution, "MEDIA_RESOLUTION_MEDIUM")
+        self.assertEqual(settings.thinking_config.thinking_level, "LOW")

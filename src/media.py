@@ -305,8 +305,8 @@ def clip(path, out, start, end):
 
 
 @contextmanager
-def gemini_clip(api, path, start, end, stop):
-    out = path.with_name("clip.mp4")
+def gemini_clip(api, path, start, end, stop, directory=None):
+    out = (directory or path.parent) / "clip.mp4"
     log("encoding_clip")
     clip(path, out, start, end)
     stop.check()

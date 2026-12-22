@@ -17,6 +17,10 @@
     "recover:apply": "utilities/.venv/bin/python utilities/recover.pyz --apply",
     "recover:verify": "utilities/.venv/bin/python utilities/recover.pyz",
     "review": "python3 -m src.review",
+    "hybrid:sample": "node --env-file-if-exists=.env scripts/hybrid.mjs sample",
+    "hybrid:scan": "python3 -m hybrid.scan",
+    "hybrid:run": "node --env-file-if-exists=.env scripts/hybrid.mjs run",
+    "hybrid:benchmark": "python3 -m hybrid.benchmark",
     "test": "node --test scripts/*.test.mjs",
     "deploy:aws": "pnpm test && node --env-file-if-exists=.env scripts/deploy.mjs"
   },

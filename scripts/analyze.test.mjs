@@ -183,7 +183,7 @@ esac`,
 test("dotenv controls video settings and overrides the default Gemini model", (t) => {
   const cwd = mkdtempSync(tmpdir() + "/game-config-");
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
-  const preview = (settings) => {
+  const preview = (settings, args = []) => {
     writeFileSync(cwd + "/.env", settings);
     const result = execFileSync(
       process.execPath,
@@ -193,6 +193,7 @@ test("dotenv controls video settings and overrides the default Gemini model", (t
         "https://youtu.be/abcdefghijk",
         "--duration",
         "5451",
+        ...args,
         "--home-color",
         "white",
         "--away-color",
@@ -217,6 +218,16 @@ test("dotenv controls video settings and overrides the default Gemini model", (t
       ),
     );
   };
+  const economy = preview(
+    "VIDEO_FPS=4\nINPUT_USD_PER_MILLION=1\nOUTPUT_USD_PER_MILLION=2\nJOB_BUDGET_USD=3",
+    ["--economy"],
+  );
+  assert.equal(economy.GEMINI_THINKING_LEVEL, "LOW");
+  assert.equal(economy.GEMINI_MEDIA_RESOLUTION, "MEDIUM");
+  assert.equal(economy.VIDEO_FPS, "2");
+  assert.equal(economy.JOB_BUDGET_USD, "3");
+  assert.equal(economy.OVERLAP_SECONDS, "10");
+  assert.equal(economy.CHUNK_SECONDS, "300");
   assert.equal(preview("").GEMINI_MODEL, "gemini-3.8-flash");
   assert.equal(preview("GEMINI_MODEL=").GEMINI_MODEL, "gemini-3.8-flash");
   const params = preview(

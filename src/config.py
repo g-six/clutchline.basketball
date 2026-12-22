@@ -1,4 +1,7 @@
+import hashlib
+import json
 import os
+from typing import Literal
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
@@ -25,6 +28,14 @@ class Config(BaseModel):
     overlap_seconds: int = Field(15, ge=0)
     video_fps: float = Field(2.0, gt=0, le=24)
 
+    gemini_media_resolution: Literal["LOW", "MEDIUM", "HIGH"] = "HIGH"
+    gemini_thinking_level: Literal["DEFAULT", "MINIMAL", "LOW", "MEDIUM", "HIGH"] = (
+        "DEFAULT"
+    )
+    input_usd_per_million: float | None = Field(None, gt=0)
+    output_usd_per_million: float | None = Field(None, gt=0)
+    job_budget_usd: float | None = Field(None, gt=0)
+
     @classmethod
     def load(cls):
         return cls(
@@ -41,6 +52,10 @@ class Config(BaseModel):
 
     @model_validator(mode="after")
     def check(self):
+        if bool(self.input_usd_per_million) != bool(self.output_usd_per_million) or (
+            self.job_budget_usd and not self.input_usd_per_million
+        ):
+            raise ValueError("Set both model rates for cost reporting and budgets")
         if bool(self.youtube_url) == bool(self.media_request_id):
             raise ValueError("Supply exactly one video source")
         if self.youtube_url and not self.video_duration_seconds:
@@ -74,3 +89,29 @@ class Config(BaseModel):
             if end == self.video_duration_seconds:
                 return
             start = end - self.overlap_seconds
+
+    def checkpoint_fingerprint(self, meta):
+        inputs = self.model_dump(
+            exclude={
+                "gemini_api_key",
+                "input_usd_per_million",
+                "output_usd_per_million",
+                "job_budget_usd",
+                "roster_s3_key",
+                "home_team_name",
+                "away_team_name",
+            }
+        )
+        inputs.pop("media_request_id")
+        if self.gemini_media_resolution == "HIGH":
+            inputs.pop("gemini_media_resolution")
+        if self.gemini_thinking_level == "DEFAULT":
+            inputs.pop("gemini_thinking_level")
+        if meta:
+            inputs["source_sha256"] = meta["source_sha256"]
+        # Keep existing full-video checkpoints compatible.
+        if self.start_from_seconds == 0:
+            inputs.pop("start_from_seconds")
+        return hashlib.sha256(
+            json.dumps([1, inputs], sort_keys=True).encode()
+        ).hexdigest()

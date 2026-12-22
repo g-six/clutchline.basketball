@@ -19,6 +19,8 @@ const stages = new Map(
     publishing_site: "Publishing game pages",
     saving_outputs: "Saving results to S3",
     sigterm: "Worker received a stop request",
+    budget_stop:
+      "Job budget reached or token usage unavailable. Review billing before resuming.",
     interrupted: "Worker interrupted",
     failed: "Worker reported an error",
   }),
@@ -83,7 +85,19 @@ export function describeProgress(e) {
         (e.resumed ? "reused checkpoint" : "saved") +
         " · " +
         e.event_count +
-        " events in clip"
+        " events in clip" +
+        (e.tokens != null
+          ? " · " + e.tokens.toLocaleString("en-US") + " tokens"
+          : "") +
+        (e.estimated_job_usd != null
+          ? " · estimate $" +
+            e.estimated_attempt_usd.toFixed(3) +
+            " this attempt · $" +
+            e.estimated_job_usd.toFixed(3) +
+            " cumulative · $" +
+            e.projected_job_usd.toFixed(3) +
+            " projected"
+          : "")
       );
     }
     case "export":

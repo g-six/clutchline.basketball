@@ -63,6 +63,8 @@ For later runs, the launcher identity needs ecs:RunTask, ecs:DescribeTasks, iam:
 
 ## 4. Preview and run
 
+For lower sampling costs on a new game, see the [economy mode and local provider benchmark guide](hybrid/README.md). Set both model prices before using JOB_BUDGET_USD. The limit is checked between calls. Do not change analysis settings when resuming earlier jobs.
+
 To change models on an existing deployment, set `GEMINI_MODEL=gemini-3.8-flash` in `.env` and rerun `pnpm analyze`. The launcher passes this setting to Fargate on each run. Use a new job ID when switching models if the previous run saved any chunks.
 
 Replace the sample YouTube ID and team values. A preview with an explicit duration contacts neither Google nor AWS. Use the actual full length in seconds if overriding duration on a real run.
@@ -200,6 +202,28 @@ cat "results/$JOB_ID/job_manifest.json"
 ```
 
 If you see `Checkpoint configuration mismatch`, restore the original settings or choose a fresh job ID for a separate analysis. Keep the old checkpoints intact.
+
+### Reuse chunks from several failed MP4 jobs
+
+Run this from the deployment directory while the target job is stopped. The local tool reads the results bucket and region from the environment or generated .env.aws. It requires Python 3.11+, boto3, Pydantic 2 and AWS credentials with s3:ListBucket and s3:GetObject. No worker redeployment is required.
+
+```bash
+pnpm recover:setup
+read -r -p "Failed MP4 job ID to resume: " JOB_ID
+settings=(--job-id "$JOB_ID" --home-color White --away-color Green --fps 4 --chunk-seconds 180 --overlap-seconds 15)
+pnpm recover "${settings[@]}"
+```
+
+Use the original labels, including case, FPS and window settings. The preview reads the target media.json and last_interruption.json and checks every surviving target chunk. It checks other MP4 folders for the same file hash and validates each candidate against its own job ID, video URL, expected analysis configuration, time window and event timestamps. Each missing index is selected at most once. Overlapping retries often add zero new chunks. Jobs without an MP4 hash cannot be matched safely.
+
+If the preview found additional compatible chunks, the following command writes only missing checkpoint objects to the target. It requires s3:PutObject and s3:PutObjectTagging. It leaves donor objects intact, preserves token history and uses conditional writes to prevent overwrites. The seven-day expiration rule applies to imports. If interrupted, rerun the preview.
+
+```bash
+pnpm recover "${settings[@]}" --apply
+pnpm recover "${settings[@]}"
+```
+
+Neither command calls Gemini or starts ECS. Follow the relaunch instructions above with the original target ID to process remaining gaps and generate reports. MP4 site publication may still call Gemini to sample jersey colors. Setting both HOME_HEX and AWAY_HEX skips that optional request.
 
 ## 6. Retire the deployment
 
