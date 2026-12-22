@@ -55,3 +55,9 @@ Verification repeats the read-only scan. Confirm that **verified in target** now
 Rerun the original `pnpm analyze` command with `--job-id "$JOB_ID"` and unchanged inputs, including `--start-from`. Only the analysis command launches Fargate. It processes missing chunks and generates the final reports. Even with full coverage, site generation may call Gemini for jersey sampling unless both hex colors are supplied.
 
 `pnpm recover` is an alias for the default preview. Only use the `--apply` flag when you intend to write checkpoints.
+
+## Singapore cleanup
+
+Use AWS CLI v2 and Python 3 from the repository root. Run `pnpm cleanup:singapore` to preview the retained resources of the original Singapore stack after CloudFormation reports DELETE_COMPLETE. The script checks the account, stack ID and region. Deleted stack records are generally available for 90 days.
+
+**Permanent deletion:** `pnpm cleanup:singapore --apply` removes both buckets and their contents, including checkpoints and published games, the ECR repository and its images, and matching ECS task revisions. It schedules the stack-managed Gemini secret for deletion with a seven-day recovery window. Run the preview again to check remaining resources.
