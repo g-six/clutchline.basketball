@@ -19,7 +19,7 @@ class Config(BaseModel):
     away_team_name: str = "Away"
     roster_s3_key: str | None = None
     gemini_api_key: SecretStr
-    gemini_model: str = "gemini-2.5-pro"
+    gemini_model: str = "gemini-3.8-flash"
     chunk_seconds: int = Field(300, gt=0)
     overlap_seconds: int = Field(15, ge=0)
     video_fps: float = Field(2.0, gt=0, le=24)
@@ -31,7 +31,10 @@ class Config(BaseModel):
                 k: os.environ[k.upper()]
                 for k in cls.model_fields
                 if k.upper() in os.environ
-                and (k != "roster_s3_key" or os.environ[k.upper()].strip())
+                and (
+                    k not in {"roster_s3_key", "gemini_model"}
+                    or os.environ[k.upper()].strip()
+                )
             }
         )
 

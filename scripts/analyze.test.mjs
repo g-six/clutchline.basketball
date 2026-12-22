@@ -1,4 +1,4 @@
-import { videoDuration } from "./duration.mjs";
+import { publicVideoDuration } from "./duration.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -30,9 +30,11 @@ cp) echo '{"job_id":"demo","status":"success"}' > "$4" ;;
 esac`,
     { mode: 0o755 },
   );
-  execFileSync(
+  const output = execFileSync(
     process.execPath,
     [
+      "--import",
+      resolve("scripts/fixtures/youtube.mjs"),
       resolve("scripts/analyze.mjs"),
       "https://youtu.be/abcdefghijk",
       "--home-color",
@@ -54,16 +56,20 @@ esac`,
       cwd: dir,
       env: {
         PATH: dir + ":" + process.env.PATH,
+        YOUTUBE_API_KEY: "test",
         ECS_CLUSTER: "demo",
         ECS_SUBNETS: "subnet-test",
         ECS_SECURITY_GROUPS: "sg-test",
         S3_BUCKET: "example",
         HOME_TEAM_NAME: "Old name",
+        GEMINI_MODEL: "custom-video-model",
         HOME_JERSEY_COLOR: "Yellow",
         GEMINI_API_KEY: "do-not-send",
       },
     },
   );
+  assert.match(output.toString(), /Visibility: Public · Duration: 01:30:51/);
+  assert.match(output.toString(), /Analysis starts: 01:05/);
   const overrides = JSON.parse(readFileSync(dir + "/launch.json", "utf8"));
   const params = Object.fromEntries(
     overrides.containerOverrides[0].environment.map((e) => [e.name, e.value]),
@@ -78,6 +84,7 @@ esac`,
     AWAY_JERSEY_COLOR: "Blue",
     START_FROM_SECONDS: "65",
     VIDEO_DURATION_SECONDS: "124",
+    GEMINI_MODEL: "custom-video-model",
   });
   assert.equal(readdirSync(dir + "/results/demo").length, 6);
 });
@@ -88,23 +95,33 @@ test("YouTube metadata lookup converts ISO duration to seconds", async () => {
       list: async (params) => {
         assert.deepEqual(params, {
           id: ["abcdefghijk"],
-          part: ["contentDetails"],
+          part: ["status", "contentDetails"],
           key: "test",
         });
         return {
-          data: { items: [{ contentDetails: { duration: "PT1H05M30S" } }] },
+          data: {
+            items: [
+              {
+                status: { privacyStatus: "public" },
+                contentDetails: { duration: "PT1H05M30S" },
+              },
+            ],
+          },
         };
       },
     },
   };
-  assert.equal(await videoDuration("abcdefghijk", "test", api), "3930");
+  assert.equal(await publicVideoDuration("abcdefghijk", "test", api), "3930");
   api.videos.list = async () => ({ data: { items: [] } });
-  await assert.rejects(videoDuration("abcdefghijk", "test", api), /No usable/);
+  await assert.rejects(
+    publicVideoDuration("abcdefghijk", "test", api),
+    /not found or inaccessible/,
+  );
   api.videos.list = async () => {
     throw new Error("sensitive");
   };
   await assert.rejects(
-    videoDuration("abcdefghijk", "test", api),
+    publicVideoDuration("abcdefghijk", "test", api),
     (e) => !e.message.includes("sensitive"),
   );
 });
@@ -127,6 +144,7 @@ esac`,
   );
   const env = {
     PATH: cwd + ":" + process.env.PATH,
+    YOUTUBE_API_KEY: "test",
     ECS_CLUSTER: "demo",
     ECS_LOG_GROUP: "demo-logs",
     ECS_SUBNETS: "subnet",
@@ -140,6 +158,8 @@ esac`,
       execFileSync(
         process.execPath,
         [
+          "--import",
+          resolve("scripts/fixtures/youtube.mjs"),
           resolve("scripts/analyze.mjs"),
           "https://youtu.be/abcdefghijk",
           "--duration",
@@ -155,4 +175,99 @@ esac`,
   const args = readFileSync(cwd + "/args", "utf8");
   assert.ok(args.includes("--log-stream-name worker/worker/" + id));
   assert.ok(args.includes("--region ap-southeast-1"));
+});
+
+test("dotenv controls video settings and overrides the default Gemini model", (t) => {
+  const cwd = mkdtempSync(tmpdir() + "/game-config-");
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const preview = (settings) => {
+    writeFileSync(cwd + "/.env", settings);
+    const result = execFileSync(
+      process.execPath,
+      [
+        "--env-file=.env",
+        resolve("scripts/analyze.mjs"),
+        "https://youtu.be/abcdefghijk",
+        "--duration",
+        "5451",
+        "--home-color",
+        "white",
+        "--away-color",
+        "green",
+        "--dry-run",
+      ],
+      {
+        cwd,
+        encoding: "utf8",
+        env: {
+          ECS_CLUSTER: "demo",
+          ECS_SUBNETS: "subnet",
+          ECS_SECURITY_GROUPS: "sg",
+          S3_BUCKET: "demo",
+        },
+      },
+    );
+    const body = JSON.parse(result.slice(result.indexOf("{")));
+    return Object.fromEntries(
+      body.overrides.containerOverrides[0].environment.map(
+        ({ name, value }) => [name, value],
+      ),
+    );
+  };
+  assert.equal(preview("").GEMINI_MODEL, "gemini-3.8-flash");
+  assert.equal(preview("GEMINI_MODEL=").GEMINI_MODEL, "gemini-3.8-flash");
+  const params = preview(
+    "GEMINI_MODEL=other-model\nVIDEO_FPS=4.0\nCHUNK_SECONDS=180\nOVERLAP_SECONDS=15",
+  );
+  assert.equal(params.GEMINI_MODEL, "other-model");
+  assert.equal(params.VIDEO_FPS, "4.0");
+  assert.equal(params.CHUNK_SECONDS, "180");
+  assert.equal(params.OVERLAP_SECONDS, "15");
+});
+
+test("a manual duration cannot bypass the visibility check or launch AWS", (t) => {
+  const cwd = mkdtempSync(tmpdir() + "/visibility-");
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  writeFileSync(cwd + "/aws", "#!/bin/sh\ntouch aws-called\nexit 1\n", {
+    mode: 0o755,
+  });
+  for (const visibility of ["unlisted", "private"]) {
+    assert.throws(
+      () =>
+        execFileSync(
+          process.execPath,
+          [
+            "--import",
+            resolve("scripts/fixtures/youtube.mjs"),
+            resolve("scripts/analyze.mjs"),
+            "https://youtu.be/abcdefghijk",
+            "--duration",
+            "300",
+            "--home-color",
+            "white",
+            "--away-color",
+            "red",
+          ],
+          {
+            cwd,
+            env: {
+              PATH: cwd + ":" + process.env.PATH,
+              TEST_VISIBILITY: visibility,
+              YOUTUBE_API_KEY: "test",
+              ECS_CLUSTER: "demo",
+              ECS_SUBNETS: "subnet",
+              ECS_SECURITY_GROUPS: "sg",
+              S3_BUCKET: "demo",
+            },
+            stdio: "pipe",
+            encoding: "utf8",
+          },
+        ),
+      (error) =>
+        error.status === 1 &&
+        error.stderr.includes("video is " + visibility) &&
+        error.stderr.includes("Fargate task was not launched"),
+    );
+  }
+  assert.ok(!readdirSync(cwd).includes("aws-called"));
 });

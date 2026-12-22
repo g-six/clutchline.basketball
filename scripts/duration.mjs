@@ -1,20 +1,34 @@
 import { youtube } from "@googleapis/youtube";
 
-export async function videoDuration(id, key, api = youtube("v3")) {
+export async function publicVideoDuration(id, key, api = youtube("v3")) {
   let response;
   try {
     response = await api.videos.list(
-      { id: [id], part: ["contentDetails"], key },
+      { id: [id], part: ["status", "contentDetails"], key },
       { timeout: 30000 },
     );
   } catch (error) {
     // The SDK error can contain the full request URL and API key.
     const status = error.response?.status;
     throw new Error(
-      `YouTube duration lookup failed${status ? " (HTTP " + status + ")" : ""}. Check YOUTUBE_API_KEY and API quota or pass --duration SECONDS.`,
+      `YouTube visibility check failed${status ? " (HTTP " + status + ")" : ""}. Check YOUTUBE_API_KEY and API quota. Fargate task was not launched.`,
     );
   }
-  const duration = response.data.items?.[0]?.contentDetails?.duration;
+  const video = response.data.items?.[0];
+  if (!video)
+    throw new Error(
+      "YouTube video not found or inaccessible. Check the URL and make sure it is public. Fargate task was not launched.",
+    );
+  const visibility = video.status?.privacyStatus;
+  if (visibility !== "public") {
+    const reason = visibility
+      ? `YouTube video is ${visibility}.`
+      : "Could not verify YouTube video visibility.";
+    throw new Error(
+      `${reason} Gemini requires a public YouTube video. Fargate task was not launched.`,
+    );
+  }
+  const duration = video.contentDetails?.duration;
   const match =
     /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$/.exec(
       duration,
@@ -27,6 +41,6 @@ export async function videoDuration(id, key, api = youtube("v3")) {
     if (Number.isSafeInteger(total) && total > 0) return String(total);
   }
   throw new Error(
-    "No usable YouTube duration. Check video availability or pass --duration SECONDS.",
+    "No usable YouTube duration. Check that the recording is available. Fargate task was not launched.",
   );
 }

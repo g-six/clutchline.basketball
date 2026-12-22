@@ -1,5 +1,5 @@
 import { taskLogs } from "./task-logs.mjs";
-import { videoDuration } from "./duration.mjs";
+import { publicVideoDuration } from "./duration.mjs";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -87,6 +87,7 @@ async function main() {
   };
   const params = {
     YOUTUBE_URL: youtube,
+    GEMINI_MODEL: env.GEMINI_MODEL?.trim() || "gemini-3.8-flash",
     JOB_ID: job,
     S3_BUCKET: required("S3_BUCKET"),
     HOME_JERSEY_COLOR:
@@ -95,11 +96,26 @@ async function main() {
       values["away-color"]?.trim() || required("AWAY_JERSEY_COLOR"),
     HOME_TEAM_NAME: values["home-team"]?.trim() || env.HOME_TEAM_NAME || "Home",
     AWAY_TEAM_NAME: values["away-team"]?.trim() || env.AWAY_TEAM_NAME || "Away",
-    VIDEO_DURATION_SECONDS:
-      values.duration ??
-      env.VIDEO_DURATION_SECONDS ??
-      (await videoDuration(id, required("YOUTUBE_API_KEY"))),
+    VIDEO_DURATION_SECONDS: values.duration ?? env.VIDEO_DURATION_SECONDS,
   };
+  if (!values["dry-run"] || params.VIDEO_DURATION_SECONDS === undefined) {
+    console.log("Checking YouTube video...");
+    const duration = await publicVideoDuration(id, required("YOUTUBE_API_KEY"));
+    const total = Number(duration);
+    const clock = [
+      Math.floor(total / 3600),
+      Math.floor(total / 60) % 60,
+      total % 60,
+    ]
+      .map((n) => String(n).padStart(2, "0"))
+      .join(":");
+    console.log("Video found · Visibility: Public · Duration:", clock);
+    if (Number(params.VIDEO_DURATION_SECONDS) > total)
+      throw new Error("Requested duration exceeds the YouTube video length.");
+    params.VIDEO_DURATION_SECONDS ??= duration;
+  } else {
+    console.log("Offline preview. YouTube visibility was not checked.");
+  }
   if (!/^[1-9]\d*$/.test(params.VIDEO_DURATION_SECONDS))
     throw new Error("Duration must be positive whole seconds");
   if (
@@ -110,7 +126,6 @@ async function main() {
   params.START_FROM_SECONDS = String(offset);
   for (const key of [
     "ROSTER_S3_KEY",
-    "GEMINI_MODEL",
     "CHUNK_SECONDS",
     "OVERLAP_SECONDS",
     "VIDEO_FPS",
@@ -138,6 +153,8 @@ async function main() {
         2,
       ),
     );
+  console.log("Analysis starts:", start);
+  console.log("Ready to launch Fargate");
   const launch = ecs(
     "run-task",
     "--launch-type",

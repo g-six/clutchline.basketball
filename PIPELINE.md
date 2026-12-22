@@ -24,7 +24,7 @@ For an existing authenticated profile, select it and skip the SSO setup. Verify 
 ## 2. Configure Google keys once
 
 - Get a [Gemini API key](https://aistudio.google.com/apikey). Verify that the selected model supports public YouTube input and that the project has sufficient billing and quota.
-- For automatic video length, [enable YouTube Data API v3](https://console.cloud.google.com/apis/library/youtube.googleapis.com) and [create a restricted key](https://console.cloud.google.com/apis/credentials). Put it in `YOUTUBE_API_KEY` in `.env`. Skip this key if supplying `--duration` on every run.
+- For every live run, [enable YouTube Data API v3](https://console.cloud.google.com/apis/library/youtube.googleapis.com) and [create a restricted key](https://console.cloud.google.com/apis/credentials). Put it in `YOUTUBE_API_KEY` in `.env`. Only an offline preview with `--dry-run --duration SECONDS` can skip this key.
 - Set `GEMINI_API_KEY` in your private `.env` or shell. Leave `GEMINI_SECRET_ARN` unset. CloudFormation creates a dedicated secret and the deployer writes the key with `secretsmanager:PutSecretValue`. Each deployment with a key adds a secret version. AWS recommends avoiding sustained updates more often than once every ten minutes.
 - Alternatively, set only `GEMINI_SECRET_ARN` to an existing same-account, same-region raw string secret using the default AWS encryption key. The deployer checks that secret without changing its value.
 
@@ -48,6 +48,8 @@ For later runs, the launcher identity needs ecs:RunTask, ecs:DescribeTasks, iam:
 
 ## 4. Preview and run
 
+To change models on an existing deployment, set `GEMINI_MODEL=gemini-3.8-flash` in `.env` and rerun `pnpm analyze`. The launcher passes this setting to Fargate on each run. Use a new job ID when switching models if the previous run saved any chunks.
+
 Replace the sample YouTube ID and team values. A preview with an explicit duration contacts neither Google nor AWS. Use the actual full length in seconds if overriding duration on a real run.
 
 ```bash
@@ -63,7 +65,7 @@ echo "$JOB_ID"
 pnpm analyze "${game[@]}" --job-id "$JOB_ID"
 ```
 
-The live command fetches duration with Google's YouTube SDK, starts Fargate and polls every 15 seconds. The Python worker sends the URL and absolute clip offsets to Gemini. Analysis begins at 330 seconds and continues to the end. Set `--start-from 00:00` to include the entire game. Omit `--job-id` for a generated UUID. Save the printed job ID and task ARN.
+The live command checks public visibility and duration with Google's YouTube SDK before launching Fargate. If visibility is private, unlisted or unverifiable, no task starts. After launch the command polls every 15 seconds. The Python worker sends the URL and absolute clip offsets to Gemini. Analysis begins at 330 seconds and continues to the end. Set `--start-from 00:00` to include the entire game. Omit `--job-id` for a generated UUID. Save the printed job ID and task ARN.
 
 ## 5. Monitor, verify and recover
 

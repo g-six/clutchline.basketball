@@ -19,7 +19,7 @@ Use `--start-from MM:SS` to skip pregame footage. The default is `00:00`. Minute
 
 Replace the sample link with the public game URL. Flags override environment settings. To run with only the URL, save both colors in `.env` and optionally set HOME_TEAM_NAME and AWAY_TEAM_NAME. Otherwise the names default to Home and Away. Remove sample colors if they vary each game.
 
-For automatic duration, [enable YouTube Data API v3](https://console.cloud.google.com/apis/library/youtube.googleapis.com) and [create an API key](https://console.cloud.google.com/apis/credentials) in the same project and put a key restricted to that API in `YOUTUBE_API_KEY` in the launcher's local `.env`. The official `@googleapis/youtube` SDK requests only video metadata. The worker uses `google-genai` with the public URL for analysis. Neither process downloads a local video file. Pass `--duration 5400` to skip the metadata request and omit the YouTube key.
+For every live run, [enable YouTube Data API v3](https://console.cloud.google.com/apis/library/youtube.googleapis.com) and [create an API key](https://console.cloud.google.com/apis/credentials) in the same project and put a key restricted to that API in `YOUTUBE_API_KEY` in the launcher's local `.env`. The official `@googleapis/youtube` SDK requests only video metadata. The worker uses `google-genai` with the public URL for analysis. Neither process downloads a local video file. The launcher checks visibility and duration in one request before starting Fargate. Private, unlisted and inaccessible videos stop the run. An explicit `--duration` still requires a public video and cannot exceed its length.
 
 The launcher generates a job ID, launches one Fargate task, polls every 15 seconds and downloads all six files to `results/<job-id>/`. To resume a stopped job, pass `--job-id game-001` with the original ID and matching inputs. Interrupting the launcher leaves the ECS task running.
 
@@ -68,12 +68,14 @@ Check the RunTask response for failures. Use the returned task ARN with `aws ecs
 
 All six overrides shown above are required. Also supply `GEMINI_API_KEY` through the task secret. Use an untrimmed public HTTPS YouTube URL and the full length in whole seconds. Choose a unique JOB_ID of up to 128 letters, digits, underscores, periods or hyphens, with no leading period.
 
+The launcher reads `GEMINI_MODEL`, `VIDEO_FPS`, `CHUNK_SECONDS` and `OVERLAP_SECONDS` from `.env` on every run. The example uses 4 FPS and 180-second chunks with a 15-second overlap. If the model is blank or missing, the launcher sends `gemini-3.8-flash` even to previously deployed workers. The table lists worker defaults when no overrides are supplied.
+
 | Optional variable | Default | Meaning |
 |---|---|---|
 | HOME_TEAM_NAME | Home | Display name |
 | AWAY_TEAM_NAME | Away | Display name |
 | ROSTER_S3_KEY | unset | JSON object key in the same bucket |
-| GEMINI_MODEL | gemini-2.5-pro | May be set to gemini-2.5-flash |
+| GEMINI_MODEL | gemini-3.8-flash | Override per run with a video-capable model available to your API key |
 | CHUNK_SECONDS | 300 | Positive integer |
 | OVERLAP_SECONDS | 15 | Integer from zero to one less than chunk length |
 | VIDEO_FPS | 2.0 | Frames per second, greater than 0 and at most 24 |

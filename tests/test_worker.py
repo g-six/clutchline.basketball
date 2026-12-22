@@ -127,6 +127,9 @@ class Worker(unittest.TestCase):
         requests = []
 
         def respond(req):
+            self.assertTrue(
+                req.url.path.endswith("/models/gemini-3.8-flash:generateContent")
+            )
             requests.append(json.loads(req.content))
             if len(requests) < 3:
                 code = 429 if len(requests) == 1 else 503
