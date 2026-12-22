@@ -2,7 +2,7 @@
 
 Start with the [deployment and game run guide](PIPELINE.md). Use `pnpm run deploy:aws` for automatic setup. AWS CodeBuild builds and tests the worker and publishes it to Amazon ECR. Local Docker is optional. Set `GEMINI_API_KEY` in your private `.env` for automatic Secrets Manager setup, or supply an existing `GEMINI_SECRET_ARN`. Skip the manual deployment section when using this command.
 
-One ECS RunTask invocation processes one public YouTube basketball game. The container runs `python -m src.main`, writes JSON logs to stdout, uploads the results and exits. No listening port or persistent service is needed.
+One ECS RunTask invocation processes one YouTube game, direct HTTPS MP4 or local MP4. The container runs `python -m src.main`, writes JSON logs to stdout, uploads the results and exits. No listening port or persistent service is needed.
 
 ## Run a game with pnpm
 
@@ -23,7 +23,7 @@ For every live run, [enable YouTube Data API v3](https://console.cloud.google.co
 
 **Keep the launcher running until it confirms restoration.** A public video can appear in search, recommendations and subscriber notifications. Switching back to unlisted cannot retract views or shared links. If cleanup is interrupted, check YouTube Studio or run `pnpm youtube:restore VIDEO_ID` from the original working directory.
 
-The launcher generates a job ID, launches one Fargate task, polls every 15 seconds and downloads all six files to `results/<job-id>/`. To resume a stopped job, pass `--job-id game-001` with the original ID and matching inputs. Interrupting the launcher leaves the ECS task running.
+The launcher generates a job ID, launches one Fargate task, polls every 15 seconds and downloads all eight files to `results/<job-id>/`. To resume a stopped job, pass `--job-id game-001` with the original ID and matching inputs. Interrupting the launcher leaves the ECS task running.
 
 Add `--dry-run --duration 5400` to inspect overrides without contacting AWS or YouTube. Run `pnpm test` for an offline launcher test on Linux or macOS.
 
@@ -97,10 +97,23 @@ Each validated clip is saved under `s3://$S3_BUCKET/jobs/$JOB_ID/checkpoints/chu
 The worker stages files in `/tmp/$JOB_ID/` and uploads to `s3://$S3_BUCKET/jobs/$JOB_ID/output/`.
 
 - `events.json` and `events.csv` include absolute timestamps and YouTube links. Import jersey numbers as text to preserve leading zeros.
-- `player_box_score.csv` sorts players by points and includes both UNKNOWN rows. `team_box_score.csv` includes every attributed and unattributed event.
+- `player_box_score.csv` lists only identified jersey numbers, sorted by points. `team_box_score.csv` includes every attributed and unattributed event.
+- `game_report.html` opens offline with team box scores and video-ordered play-by-play. The pinned Unattributed / Team row reconciles the player lines to each team total. HOME wears white and AWAY green in the report regardless of color detections. For a past game, run `pnpm report results/<job-id>` with its original player CSV, team CSV and events file. A player-only CSV needs its original UNKNOWN rows to recover unattributed stats.
+- `unknown_events.csv` lists each unidentified event separately in video order. Open `youtube_link` to jump to the action. Enter corrections in `reviewed_jersey_number` and `review_notes`. Import jersey columns as text to preserve 00. The 1-based `event_index` refers to the full event log, excluding the CSV header. Editing the review sheet does not recalculate the scores.
 - `summary_report.md` lists each team's scoring leaders, shooting splits and the game's unattributed event rate.
 - `job_manifest.json` uploads last. It records successful analysis time before export, video duration, chunk counts and aggregate token counts including reused chunks. Per-call usage is in each checkpoint.
 
 Only events inside the shared window are paired across clips. The closest same-team, same-type observations within ten seconds match one-to-one. A readable number wins, then higher visibility confidence. Fast repeated plays can still be ambiguous. High media resolution requests more detail but cannot guarantee readable jerseys or correct scoring. Review timestamps against the video.
 
 Percentages use a 0–100 scale. Undefined ratios are blank. eFG% uses (FGM + 0.5 × 3PM) / FGA, TS% uses PTS / (2 × (FGA + 0.44 × FTA)), AST/TOV divides assists by turnovers, and OREB% uses OREB / (OREB + opponent DREB). Pace estimates possessions per team over the supplied game by averaging FGA + 0.44 × FTA − OREB + TOV across teams. It assumes a full game because elapsed video time includes stoppages.
+
+
+## Review a previously processed game
+
+With Python 3 installed, run `pnpm review results/<job-id>` (replace the placeholder with the actual folder name). The folder must contain `player_box_score.csv` and either `events.json` or `events.csv` from the same run. The command creates `review/player_box_score.csv` and `review/unknown_events.csv` without modifying the original files or calling Google or AWS. Back up completed review notes before downloading fresh results for the same job.
+
+## Public game site and MP4 analysis
+
+See [the run guide](PIPELINE.md#mp4-input-and-public-game-pages) for direct MP4 links, local videos, jersey sampling, calibration and site publication. The managed deployment publishes stats and replay links, **including unlisted videos**, through CloudFront. Set `PUBLISH_SITE=false` to skip publication. Public pages persist after Fargate exits.
+
+Rebuild a game offline with Python 3.11+ and `pnpm site results/GAME_ID --home-color White --away-color Green`. Open `site/index.html` inside the results folder. Supply player_box_score.csv, team_box_score.csv for modern exports, and events.json or events.csv for replays. No Google credentials are needed.

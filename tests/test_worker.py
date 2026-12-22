@@ -1,3 +1,4 @@
+import csv
 import json
 import signal
 import unittest
@@ -91,7 +92,7 @@ class Worker(unittest.TestCase):
         self.assertEqual(
             (home["PTS"], home["eFG%"], home["OREB%"], away["REB"]), (5, 125, 50, 1)
         )
-        self.assertEqual(len(players), 4)
+        self.assertEqual(len(players), 2)
 
     @patch("src.analyzer.client")
     @patch("src.analyzer.analyze")
@@ -119,9 +120,46 @@ class Worker(unittest.TestCase):
         events = json.loads(self.files["output/events.json"])
         self.assertEqual([e["jersey_number"] for e in events], ["00", "UNKNOWN", "4"])
         self.assertTrue(events[0]["youtube_link"].endswith("&t=289s"))
-        self.assertEqual(len([k for k in self.files if k.startswith("output/")]), 6)
+        self.assertEqual(len([k for k in self.files if k.startswith("output/")]), 8)
         run(self.cfg, self.store, Shutdown())
         self.assertEqual(analyze.call_count, 3)
+
+    @patch("src.analyzer.client")
+    @patch("src.analyzer.analyze")
+    def test_review_queue(self, analyze, client):
+        self.cfg.video_duration_seconds = 180
+        self.cfg.youtube_url = "https://www.youtube.com/watch?v=abcdefghijk&t=55s"
+        analyze.return_value = (
+            [
+                event(15, "00"),
+                event(77),
+                event(77, kind="AST"),
+                event(132, team="AWAY"),
+            ],
+            {},
+        )
+        run(self.cfg, self.store, Shutdown())
+
+        def rows(name):
+            return list(
+                csv.DictReader(self.files[f"output/{name}.csv"].decode().splitlines())
+            )
+
+        self.assertEqual([p["jersey_number"] for p in rows("player_box_score")], ["00"])
+        self.assertEqual([p["PTS"] for p in rows("team_box_score")], ["4", "2"])
+        review = rows("unknown_events")
+        self.assertEqual([p["event_index"] for p in review], ["2", "3", "4"])
+        self.assertEqual([p["team_name"] for p in review], ["Home", "Home", "Away"])
+        self.assertEqual(
+            review[0]["youtube_link"],
+            "https://www.youtube.com/watch?v=abcdefghijk&t=77s",
+        )
+        self.assertEqual(review[1]["event_type"], "AST")
+        self.assertEqual(review[2]["timestamp"], "02:12")
+        self.assertEqual(len(rows("events")), 4)
+        self.assertEqual(
+            json.loads(self.files["output/job_manifest.json"])["unknown_event_count"], 3
+        )
 
     def test_sdk_request(self):
         requests = []

@@ -194,6 +194,10 @@ async function deploy() {
   task.taskRoleArn = out.TaskRoleArn;
   const worker = task.containerDefinitions[0];
   worker.image = image;
+  worker.environment = [
+    { name: "SITE_BUCKET", value: out.SiteBucketName },
+    { name: "SITE_URL", value: out.SiteURL },
+  ];
   worker.secrets[0].valueFrom = secret || out.ManagedSecretArn;
   worker.logConfiguration.options["awslogs-region"] = region;
   worker.logConfiguration.options["awslogs-group"] = out.LogGroup;
@@ -215,6 +219,8 @@ async function deploy() {
     ECS_SECURITY_GROUPS: out.SecurityGroupId,
     ECS_ASSIGN_PUBLIC_IP: "ENABLED",
     S3_BUCKET: out.Bucket,
+    SITE_BUCKET: out.SiteBucketName,
+    SITE_URL: out.SiteURL,
     ECS_LOG_GROUP: out.LogGroup,
   };
   const temporary = ".env.aws." + tag;

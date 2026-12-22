@@ -1,10 +1,10 @@
 # Deploy Clutchline and run a game
 
-Run from the project root in Bash on Linux or macOS. Deployment creates AWS resources. Each analysis runs one paid Fargate task and can incur Gemini, network, storage and log charges. No service runs between games.
+Run from the project root in Bash on Linux or macOS. Deployment creates AWS resources. Each analysis runs one paid Fargate task and can incur Gemini, network, storage and log charges. The Fargate task exits between games. The public CloudFront site stays online.
 
 ## 1. Prepare the workstation
 
-Install Node.js 22.9 or newer, pnpm, `tar` and AWS CLI v2. AWS CodeBuild runs Docker remotely. Use an AWS profile that can manage CloudFormation stacks, VPC networking, security groups, CodeBuild, ECR, S3, CloudWatch Logs, IAM roles and policies, ECS and Secrets Manager. The deployer needs iam:PassRole for the CodeBuild service role and both worker roles. It also needs s3:PutObject under builds/, codebuild:StartBuild and codebuild:BatchGetBuilds. The first ECS cluster in an account may require iam:CreateServiceLinkedRole.
+Install Node.js 22.9 or newer, pnpm, `tar` and AWS CLI v2. AWS CodeBuild runs Docker remotely. Use an AWS profile that can manage CloudFormation stacks, VPC networking, security groups, CodeBuild, ECR, S3, CloudWatch Logs, IAM roles and policies, ECS, CloudFront and Secrets Manager. The deployer needs iam:PassRole for the CodeBuild service role and both worker roles. It also needs s3:PutObject under builds/, codebuild:StartBuild and codebuild:BatchGetBuilds. The first ECS cluster in an account may require iam:CreateServiceLinkedRole.
 
 ```bash
 pnpm install --frozen-lockfile
@@ -24,7 +24,7 @@ For an existing authenticated profile, select it and skip the SSO setup. Verify 
 ## 2. Configure Google keys once
 
 - Get a [Gemini API key](https://aistudio.google.com/apikey). Verify that the selected model supports public YouTube input and that the project has sufficient billing and quota.
-- For every live run, [enable YouTube Data API v3](https://console.cloud.google.com/apis/library/youtube.googleapis.com) and [create a restricted key](https://console.cloud.google.com/apis/credentials). Put it in `YOUTUBE_API_KEY` in `.env`. Only an offline preview with `--dry-run --duration SECONDS` can skip this key.
+- For every live YouTube URL run, [enable YouTube Data API v3](https://console.cloud.google.com/apis/library/youtube.googleapis.com) and [create a restricted key](https://console.cloud.google.com/apis/credentials). Put it in `YOUTUBE_API_KEY` in `.env`. Only an offline preview with `--dry-run --duration SECONDS` can skip this key.
 - Set `GEMINI_API_KEY` in your private `.env` or shell. Leave `GEMINI_SECRET_ARN` unset. CloudFormation creates a dedicated secret and the deployer writes the key with `secretsmanager:PutSecretValue`. Each deployment with a key adds a secret version. AWS recommends avoiding sustained updates more often than once every ten minutes.
 - Alternatively, set only `GEMINI_SECRET_ARN` to an existing same-account, same-region raw string secret using the default AWS encryption key. The deployer checks that secret without changing its value.
 
@@ -59,7 +59,7 @@ After CodeBuild succeeds, the deployer updates the managed key if supplied, regi
 
 The stack creates a dedicated VPC, one public subnet, an internet gateway and a security group with no inbound rules and outbound HTTPS. Each task receives a temporary public IPv4 address to reach Google and AWS. No NAT gateway is required. It creates separate execution and S3 task roles, a private encrypted results bucket, an ECR repository, an ECS cluster and a log group with 30-day retention. There is no always-on ECS service.
 
-For later runs, the launcher identity needs ecs:RunTask, ecs:DescribeTasks, iam:PassRole on the two roles and s3:GetObject for the six outputs. Monitoring additionally needs CloudWatch Logs read access. On a second workstation, copy the generated `.env.aws` securely and configure local credentials and `.env`.
+For later runs, the launcher identity needs ecs:RunTask, ecs:DescribeTasks, iam:PassRole on the two roles and s3:GetObject for the eight outputs. Monitoring additionally needs CloudWatch Logs read access. On a second workstation, copy the generated `.env.aws` securely and configure local credentials and `.env`.
 
 ## 4. Preview and run
 
@@ -99,7 +99,7 @@ aws logs tail "$ECS_LOG_GROUP" --since 30m --follow \
 
 For a stopped task, run `pnpm task:logs "$TASK_ARN"` from the deployment folder. It reads the last 20 CloudWatch events using `ECS_LOG_GROUP` and requires `logs:GetLogEvents`. It does not start another task. The launcher also requests these logs on failure when the group is configured.
 
-After exit code 0 the launcher downloads all six outputs and checks the manifest. In the launching terminal inspect the results.
+After exit code 0 the launcher downloads all eight outputs and checks the manifest. In the launching terminal inspect the results.
 
 ```bash
 ls -lh "results/$JOB_ID/"
@@ -107,7 +107,7 @@ cat "results/$JOB_ID/job_manifest.json"
 cat "results/$JOB_ID/summary_report.md"
 ```
 
-Review the event links against the footage. Team and player CSVs include UNKNOWN events. A skipped part of the game is excluded from totals.
+Open `game_report.html` locally for the reconciled team box scores. Select Play-by-play to review event links against the footage. Team totals include unidentified events. The player CSV excludes UNKNOWN rows. Review each unidentified play in `unknown_events.csv` using its timestamped link. For an older game, run `pnpm review "results/$JOB_ID"` locally with Python 3. A skipped part of the game is excluded from totals.
 
 - If the launcher disconnects, the task keeps running. Check ECS before resubmitting. After success, load `.env.aws` as above and use `aws s3 cp "s3://$S3_BUCKET/jobs/$JOB_ID/output/" "results/$JOB_ID/" --recursive` with the original ID.
 - If the task stopped early, correct the cause and repeat the live command with the same ID and analysis settings. Completed chunks are reused. Use a fresh ID when changing video, start time, colors, model or chunk settings.
@@ -116,4 +116,42 @@ Review the event links against the footage. Team and player CSVs include UNKNOWN
 
 ## 6. Retire the deployment
 
-Stop submitting jobs and wait for active tasks to finish. Record the bucket name, repository URI and task family. Delete the stack through CloudFormation only when ready to remove its networking, roles, cluster and logs. The bucket, ECR repository, external secret and separately registered task revisions remain. Review and remove those separately when their data is no longer needed. Retained storage and secrets can continue to incur charges.
+Stop submitting jobs and wait for active tasks to finish. Record the bucket name, repository URI and task family. Delete the stack through CloudFormation only when ready to remove its networking, roles, cluster and logs. Both S3 buckets, ECR repository, external secret and separately registered task revisions remain. Review and remove those separately when their data is no longer needed. Retained storage and secrets can continue to incur charges.
+
+## MP4 input and public game pages
+
+Redeploy once with `pnpm run deploy:aws`. The stack creates a dedicated private S3 origin and a public HTTPS CloudFront distribution. Allow CloudFront distribution, function and origin access control management. The distribution can take several minutes to deploy. Storage, requests and transfer may incur charges. Only generated pages go in this bucket. The private results bucket holds raw exports and checkpoints.
+
+**Visibility** — Public stats include play descriptions, roster names and links to public and unlisted games. Anyone with site access can share these links. The launcher prints the permanent game address stored in `job_manifest.json`. The domain root and shortcuts such as `/team/green/` and `/player/14/` use a JavaScript redirect to the latest published game. Share `/games/JOB_ID/` for a specific game. Each folder has an index.html. Shared jersey numbers have team anchors. Use a new ID for each game. Set `PUBLISH_SITE=false` to skip publishing future jobs. To withdraw an existing game, remove its games/JOB_ID/ objects and update or remove the root pointer if current. Allow for caching. Deleting the CloudFormation stack removes distribution access and retains both buckets.
+
+### Reuse completed games
+
+Use Python 3.11+ and the original result files. Both event formats work, with JSON preferred. Modern exports require team_box_score.csv to include unattributed points. Legacy box scores containing UNKNOWN rows already include these points. No Gemini call, Fargate task or YouTube visibility change is needed.
+
+```bash
+pnpm site "results/$JOB_ID" --home-color White --away-color Green
+# Optional public upload with the generated .env.aws and s3:PutObject on the site bucket
+python3 -m pip install boto3
+pnpm site "results/$JOB_ID" --home-color White --away-color Green --publish "$JOB_ID"
+```
+
+### Process an MP4
+
+Enable YouTube Data API v3, set the desktop OAuth client details and run `pnpm youtube:auth` again for upload permission. For analysis without uploading, set `YOUTUBE_AUTO_UPLOAD=false` and skip OAuth. The launcher needs s3:PutObject, s3:DeleteObject and s3:AbortMultipartUpload on the results bucket under ingest/. Ensure the regional Fargate On-Demand quota allows 8 vCPUs. MP4 runs use Linux 1.4.0, 8 vCPUs, 32 GiB RAM and 50 GiB scratch space. YouTube URL runs keep the smaller task size.
+
+```bash
+teams=(--home-team SJP --home-color White --away-team EMS --away-color Green --start-from 00:38)
+pnpm analyze --video-url "https://example.org/game.mp4" "${teams[@]}" --youtube-title "EMS vs SJP" --youtube-privacy unlisted
+# Alternatively use a local file
+pnpm analyze --video-file ./game.mp4 "${teams[@]}"
+```
+
+Use a direct public IPv4 HTTPS endpoint on port 443. For signed URLs put VIDEO_SOURCE_URL in private .env and omit --video-url to avoid shell history. MAX_VIDEO_SIZE_GB defaults to 40 GiB. The worker retrieves the staged request and optional local video from encrypted S3 storage, deletes inputs and verifies the video with FFprobe. A one-day lifecycle rule covers abandoned inputs. The OAuth refresh token stays local. Restrict access to ingest/ because it can contain temporary links and short-lived access tokens. Long downloads may outlast those tokens. Retry with the same job ID and a fresh source link if needed. Check YouTube Studio before retrying a crash during upload, since a successful upload might precede its checkpoint.
+
+The original MP4 uploads as unlisted by default. YouTube may restrict uploads from unaudited API projects to private. Public stats omit private upload links. FFmpeg creates bounded clips for Gemini independently of YouTube processing. No YouTube download is attempted.
+
+### Jersey colors and shot locations
+
+For MP4 publication the worker sends up to five game frames in one additional Gemini request for jersey patch locations. A median pixel sample from consistent frames sets each team's color. Lighting and compression can shift the measured color. See sampled_jersey_hex and jersey_hex in the manifest. Missing measurements and YouTube-only input use named color defaults. To override, add `--home-hex '#FFFFFF' --away-hex '#07855B'` to analyze or site, or set HOME_HEX and AWAY_HEX in .env for analyze. Providing both overrides skips frame sampling. Background shades are darkened separately for contrast.
+
+MP4 exports add shot_chart.csv and unresolved_shot_locations.csv. To supply reviewed calibration, repeat the same job with `--court-calibration file.json`. Use the manifest source_sha256, a views object keyed by camera view, and a shots object keyed by the shot chart's one-based event_index. Each view needs at least six distinct normalized [image_x,image_y,court_x,court_y] landmarks. Each shot needs view, timestamp, team, event_type and foot [image_x,image_y]. Image coordinates start at top left. Court x runs left to right and y from baseline to half court. Use a new view for any camera movement. Only reviewed points inside the calibrated area with acceptable projection error get coordinates. Others remain blank.

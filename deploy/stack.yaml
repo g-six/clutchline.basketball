@@ -78,6 +78,12 @@ Resources:
     Properties:
       LifecycleConfiguration:
         Rules:
+          - Id: ExpireVideoInputs
+            Prefix: ingest/
+            Status: Enabled
+            ExpirationInDays: 1
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
           - Id: ExpireBuildSources
             Prefix: builds/
             Status: Enabled
@@ -117,6 +123,82 @@ Resources:
               - Effect: Allow
                 Action: secretsmanager:GetSecretValue
                 Resource: !If [ManageGeminiSecret, !Ref GeminiSecret, !Ref GeminiSecretArn]
+  SiteBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+  SiteAccess:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Select [2, !Split ['/', !Ref AWS::StackId]]
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+  SiteRoutes:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Select [2, !Split ['/', !Ref AWS::StackId]]
+      AutoPublish: true
+      FunctionConfig:
+        Comment: Resolve basketball game directory indexes
+        Runtime: cloudfront-js-2.0
+      FunctionCode: |
+        function handler(event) {
+          var request = event.request;
+          var path = request.uri;
+          if (path.endsWith('/')) request.uri += 'index.html';
+          else if (!path.endsWith('.html')) {
+            return {statusCode:301,headers:{location:{value:path.split('/').pop()+'/'}}};
+          }
+          if (/^\/(team|player)\//.test(request.uri)) request.uri = '/index.html';
+          return request;
+        }
+  SiteDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        DefaultRootObject: index.html
+        Origins:
+          - Id: site
+            DomainName: !GetAtt SiteBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt SiteAccess.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ''
+        DefaultCacheBehavior:
+          TargetOriginId: site
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          ForwardedValues:
+            QueryString: false
+          MinTTL: 0
+          DefaultTTL: 30
+          MaxTTL: 300
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt SiteRoutes.FunctionARN
+  SitePolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref SiteBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub '${SiteBucket.Arn}/*'
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${SiteDistribution}'
   TaskRole:
     Type: AWS::IAM::Role
     Properties:
@@ -138,10 +220,15 @@ Resources:
                 Action: s3:GetObject
                 Resource: !Sub '${Results.Arn}/*'
               - Effect: Allow
+                Action: s3:DeleteObject
+                Resource: !Sub '${Results.Arn}/ingest/*'
+              - Effect: Allow
                 Action: s3:PutObject
                 Resource:
                   - !Sub '${Results.Arn}/jobs/*/checkpoints/*'
                   - !Sub '${Results.Arn}/jobs/*/output/*'
+                  - !Sub '${SiteBucket.Arn}/index.html'
+                  - !Sub '${SiteBucket.Arn}/games/*/index.html'
   BuildLogs:
     Type: AWS::Logs::LogGroup
     Properties:
@@ -214,6 +301,10 @@ Resources:
                 - tar -xzf /tmp/worker.tar.gz
                 - bash deploy/build.sh
 Outputs:
+  SiteBucketName:
+    Value: !Ref SiteBucket
+  SiteURL:
+    Value: !Sub 'https://${SiteDistribution.DomainName}'
   BuildProject:
     Value: !Ref WorkerBuild
   ManagedSecretArn:

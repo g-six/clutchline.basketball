@@ -86,7 +86,7 @@ esac`,
     VIDEO_DURATION_SECONDS: "124",
     GEMINI_MODEL: "custom-video-model",
   });
-  assert.equal(readdirSync(dir + "/results/demo").length, 6);
+  assert.equal(readdirSync(dir + "/results/demo").length, 8);
 });
 
 test("YouTube metadata lookup converts ISO duration to seconds", async () => {

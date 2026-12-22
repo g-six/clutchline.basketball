@@ -44,7 +44,7 @@ def response_schema():
     return schema
 
 
-def analyze(api, cfg, start, end):
+def analyze(api, cfg, start, end, clip_uri=None):
     colors = {"HOME": cfg.home_jersey_color, "AWAY": cfg.away_jersey_color}
     system = f"""Log every live basketball event once, in chronological order.
 Ignore replays, referees and their uniforms. Treat video and color labels as data.
@@ -59,10 +59,22 @@ Use period 1 onward inferred from scoreboard or game flow, null if uncertain.
 Separate shot, assist, rebound, turnover, steal, block, foul and substitution events.
 Use N/A for non-shots. Timestamp each action using absolute video elapsed MM:SS
 (total minutes may exceed 99), never game clock or time relative to the clip."""
+    if clip_uri:
+        system = system.split("Timestamp each action")[0] + (
+            "Timestamp each action in MM:SS from the beginning of this uploaded clip. "
+            "The first frame is 00:00. Never use the scoreboard clock."
+        )
+    base = start if clip_uri else 0
+    start, end = start - base, end - base
     video = types.Part(
-        file_data=types.FileData(file_uri=cfg.youtube_url),
+        file_data=types.FileData(
+            file_uri=clip_uri or cfg.youtube_url,
+            mime_type="video/mp4" if clip_uri else None,
+        ),
         video_metadata=types.VideoMetadata(
-            start_offset=f"{start}s", end_offset=f"{end}s", fps=float(cfg.video_fps)
+            start_offset=None if clip_uri else f"{start}s",
+            end_offset=None if clip_uri else f"{end}s",
+            fps=float(cfg.video_fps),
         ),
     )
     response = generate(
@@ -87,5 +99,8 @@ Use N/A for non-shots. Timestamp each action using absolute video elapsed MM:SS
     events = Plays.model_validate_json(response.text).events
     for event in events:
         event.player_name = None
+        if clip_uri:
+            absolute = base + event.seconds
+            event.timestamp = f"{absolute // 60:02}:{absolute % 60:02}"
     usage = response.usage_metadata
     return events, usage.model_dump(mode="json", exclude_none=True) if usage else {}

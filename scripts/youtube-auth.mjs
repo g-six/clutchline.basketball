@@ -15,7 +15,7 @@ function client(redirect) {
   return new auth.OAuth2(id, secret, redirect);
 }
 
-export function ownerApi() {
+export function ownerClient() {
   const oauth = client();
   let token = process.env.YOUTUBE_REFRESH_TOKEN;
   if (!token) {
@@ -29,7 +29,11 @@ export function ownerApi() {
   }
   if (!token) throw new Error("Missing refresh token. Run pnpm youtube:auth.");
   oauth.setCredentials({ refresh_token: token });
-  return youtube({ version: "v3", auth: oauth });
+  return oauth;
+}
+
+export function ownerApi() {
+  return youtube({ version: "v3", auth: ownerClient() });
 }
 
 async function authorize() {
@@ -49,7 +53,10 @@ async function authorize() {
       access_type: "offline",
       prompt: "consent",
       state,
-      scope: ["https://www.googleapis.com/auth/youtube.force-ssl"],
+      scope: [
+        "https://www.googleapis.com/auth/youtube.force-ssl",
+        "https://www.googleapis.com/auth/youtube.upload",
+      ],
       code_challenge: codeChallenge,
       code_challenge_method: "S256",
     });

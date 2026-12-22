@@ -50,7 +50,7 @@ class Entrypoint(unittest.TestCase):
         with patch.dict(os.environ, env, clear=True):
             self.assertEqual(main(), 0)
             uploads = [call.kwargs for call in s3.put_object.call_args_list]
-            self.assertEqual(len(uploads), 7)
+            self.assertEqual(len(uploads), 9)
             self.assertEqual(
                 uploads[0]["Key"], "jobs/test-empty/checkpoints/chunk_0.json"
             )

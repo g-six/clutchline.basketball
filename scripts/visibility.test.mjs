@@ -79,7 +79,7 @@ esac`,
       .trim()
       .split("\n")
       .filter(Boolean);
-    const done = ["launch", "stopped", ...Array(6).fill("download")];
+    const done = ["launch", "stopped", ...Array(8).fill("download")];
     const expected = {
       success: ["public", ...done, "unlisted"],
       public: done,

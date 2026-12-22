@@ -7,6 +7,7 @@ import sys
 import time
 from collections import Counter
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from pydantic import ValidationError
 
@@ -41,9 +42,29 @@ class Shutdown:
 
 def run(cfg, store, stop):
     started = time.monotonic()
+    if not cfg.media_request_id:
+        return process(cfg, store, stop, started)
+    from .media import prepare
+
+    with TemporaryDirectory(prefix="video-") as tmp:
+        path = Path(tmp) / "game.mp4"
+        stop.interruptible = True
+        try:
+            log("preparing_mp4", job_id=cfg.job_id)
+            cfg, meta, calibration = prepare(cfg, store, path, stop)
+        finally:
+            stop.interruptible = False
+        log("mp4_ready", job_id=cfg.job_id, youtube_url=cfg.youtube_url)
+        return process(cfg, store, stop, started, path, meta, calibration)
+
+
+def process(cfg, store, stop, started, path=None, meta=None, calibration=None):
     inputs = cfg.model_dump(
         exclude={"gemini_api_key", "roster_s3_key", "home_team_name", "away_team_name"}
     )
+    inputs.pop("media_request_id")
+    if meta:
+        inputs["source_sha256"] = meta["source_sha256"]
     # Keep existing full-video checkpoints compatible.
     if cfg.start_from_seconds == 0:
         inputs.pop("start_from_seconds")
@@ -60,6 +81,7 @@ def run(cfg, store, stop):
         "model": cfg.gemini_model,
         "token_usage": Counter(),
     }
+    state.update(meta or {})
     events = []
     api = None
     previous_end = 0
@@ -79,7 +101,15 @@ def run(cfg, store, stop):
                     stop.check()
                     if api is None:
                         api = analyzer.client(cfg)
-                    plays, usage = analyzer.analyze(api, cfg, start, end)
+                    if path:
+                        from .media import gemini_clip
+
+                        with gemini_clip(api, path, start, end, stop) as uri:
+                            plays, usage = analyzer.analyze(
+                                api, cfg, start, end, clip_uri=uri
+                            )
+                    else:
+                        plays, usage = analyzer.analyze(api, cfg, start, end)
                 finally:
                     stop.interruptible = False
                 chunk = Chunk(
@@ -127,18 +157,73 @@ def run(cfg, store, stop):
             event_count=len(events),
             duration_seconds=round(time.monotonic() - started, 3),
         )
-        export(folder, events, cfg, roster, state)
+        export(folder, events, cfg, roster, state, calibration)
+        if (
+            os.getenv("SITE_BUCKET")
+            and os.getenv("PUBLISH_SITE", "true").lower() == "true"
+        ):
+            from .site import publish
+
+            swatches = {
+                side: os.environ[side + "_HEX"]
+                for side in ("HOME", "AWAY")
+                if os.getenv(side + "_HEX")
+            }
+            if path and len(swatches) < 2 and events:
+                from .jersey import extract
+
+                stop.interruptible = True
+                try:
+                    sampled, usage = extract(
+                        api or analyzer.client(cfg), cfg, path, events, stop
+                    )
+                    state["token_usage"].update(
+                        {
+                            k: v
+                            for k, v in usage.items()
+                            if k.endswith("token_count") and isinstance(v, int)
+                        }
+                    )
+                    state["sampled_jersey_hex"] = sampled
+                    swatches = {**sampled, **swatches}
+                except Exception as exc:  # noqa: BLE001 - optional styling must not block stats
+                    log("jersey_color_fallback", error=type(exc).__name__)
+                finally:
+                    stop.interruptible = False
+            state["jersey_hex"] = swatches
+            state["site_url"] = publish(
+                store.client,
+                os.environ["SITE_BUCKET"],
+                os.environ["SITE_URL"],
+                cfg.job_id,
+                folder,
+                {"HOME": cfg.home_jersey_color, "AWAY": cfg.away_jersey_color},
+                cfg.youtube_url,
+                bool(meta)
+                and (
+                    state.get("youtube_privacy") not in ("public", "unlisted")
+                    or state.get("requested_privacy") == "private"
+                ),
+                stop.check,
+                swatches,
+            )
+            (folder / "job_manifest.json").write_text(json.dumps(state, indent=2))
+        extra = ("shot_chart.csv", "unresolved_shot_locations.csv") if meta else ()
         for filename in (
             "events.csv",
             "events.json",
             "player_box_score.csv",
+            "unknown_events.csv",
+            "game_report.html",
             "team_box_score.csv",
             "summary_report.md",
+            *extra,
             "job_manifest.json",
         ):
             stop.check()
             path = folder / filename
             mime = {
+                ".html": "text/html; charset=utf-8",
                 ".csv": "text/csv",
                 ".md": "text/markdown",
                 ".json": "application/json",

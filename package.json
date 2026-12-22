@@ -9,6 +9,9 @@
     "youtube:auth": "node --env-file-if-exists=.env scripts/youtube-auth.mjs",
     "youtube:restore": "node --env-file-if-exists=.env scripts/visibility.mjs",
     "task:logs": "node --env-file-if-exists=.env --env-file-if-exists=.env.aws scripts/task-logs.mjs",
+    "site": "python3 -m src.site",
+    "report": "python3 -m src.report",
+    "review": "python3 -m src.review",
     "test": "node --test scripts/*.test.mjs",
     "deploy:aws": "pnpm test && node --env-file-if-exists=.env scripts/deploy.mjs"
   },

@@ -8,8 +8,9 @@ class Config(BaseModel):
     model_config = ConfigDict(
         str_strip_whitespace=True, str_min_length=1, allow_inf_nan=False
     )
-    youtube_url: str
-    video_duration_seconds: int = Field(gt=0)
+    youtube_url: str | None = None
+    media_request_id: str | None = Field(None, pattern=r"^[a-f0-9-]{36}$")
+    video_duration_seconds: int | None = Field(None, gt=0)
     start_from_seconds: int = Field(0, ge=0)
     job_id: str = Field(pattern=r"^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,127}$")
     s3_bucket: str
@@ -40,15 +41,24 @@ class Config(BaseModel):
 
     @model_validator(mode="after")
     def check(self):
-        url = urlsplit(self.youtube_url)
-        if (
+        if bool(self.youtube_url) == bool(self.media_request_id):
+            raise ValueError("Supply exactly one video source")
+        if self.youtube_url and not self.video_duration_seconds:
+            raise ValueError("A YouTube source requires duration")
+        if self.media_request_id and self.chunk_seconds > 900:
+            raise ValueError("MP4 chunks cannot exceed 900 seconds")
+        url = urlsplit(self.youtube_url or "")
+        if self.youtube_url and (
             url.scheme != "https"
             or url.hostname
             not in {"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"}
             or url.username is not None
         ):
             raise ValueError("Expected a public HTTPS YouTube URL")
-        if self.start_from_seconds >= self.video_duration_seconds:
+        if (
+            self.video_duration_seconds
+            and self.start_from_seconds >= self.video_duration_seconds
+        ):
             raise ValueError("Start must be earlier than the end of the video")
         if self.overlap_seconds >= self.chunk_seconds:
             raise ValueError("Overlap must be shorter than chunk")

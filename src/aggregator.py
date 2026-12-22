@@ -2,6 +2,41 @@ import csv
 import json
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
+from .court import LOCATION, shot_files
+from .report import render
+from .review import write_review
+from .schemas import Event
+
+COUNT_FIELDS = [
+    "PTS",
+    "FGM",
+    "FGA",
+    "3PM",
+    "3PA",
+    "FTM",
+    "FTA",
+    "OREB",
+    "DREB",
+    "REB",
+    "AST",
+    "STL",
+    "BLK",
+    "TOV",
+    "FOUL",
+    "SUB",
+]
+PLAYER_FIELDS = [
+    "player_id",
+    "jersey_number",
+    "player_name",
+    "team",
+    "team_name",
+    *COUNT_FIELDS,
+    "FG%",
+    "3P%",
+    "FT%",
+]
+
 
 def merge(events, chunk, previous_end):
     # Only pair observations from distinct windows. Consume each match once.
@@ -44,27 +79,7 @@ def scores(events, cfg, roster):
         return dict(
             team=team,
             team_name=getattr(cfg, team.lower() + "_team_name"),
-            **dict.fromkeys(
-                [
-                    "PTS",
-                    "FGM",
-                    "FGA",
-                    "3PM",
-                    "3PA",
-                    "FTM",
-                    "FTA",
-                    "OREB",
-                    "DREB",
-                    "REB",
-                    "AST",
-                    "STL",
-                    "BLK",
-                    "TOV",
-                    "FOUL",
-                    "SUB",
-                ],
-                0,
-            ),
+            **dict.fromkeys(COUNT_FIELDS, 0),
         )
 
     def player(team, number):
@@ -73,21 +88,22 @@ def scores(events, cfg, roster):
             players[key] = dict(
                 player_id=key,
                 jersey_number=number,
-                player_name=getattr(roster, team).get(number)
-                if number != "UNKNOWN"
-                else None,
+                player_name=getattr(roster, team).get(number),
                 **row(team),
             )
         return players[key]
 
     for team in ("HOME", "AWAY"):
         teams[team] = row(team)
-        player(team, "UNKNOWN")
     for e in events:
-        p = player(e.team, e.jersey_number)
-        e.player_name = p["player_name"]
+        targets = [teams[e.team]]
+        e.player_name = None
+        if e.jersey_number != "UNKNOWN":
+            p = player(e.team, e.jersey_number)
+            e.player_name = p["player_name"]
+            targets.append(p)
         kind = e.event_type
-        for r in (p, teams[e.team]):
+        for r in targets:
             if "_" in kind:
                 shot, result = kind.split("_")
                 made = int(result == "MAKE")
@@ -119,21 +135,35 @@ def scores(events, cfg, roster):
     return sorted(players.values(), key=lambda p: -p["PTS"]), list(teams.values())
 
 
-def export(folder, events, cfg, roster, manifest):
+def export(folder, events, cfg, roster, manifest, calibration=None):
     players, teams = scores(events, cfg, roster)
-    url = urlsplit(cfg.youtube_url)
+    url = urlsplit(cfg.youtube_url or "")
     query = [(k, v) for k, v in parse_qsl(url.query) if k not in ("t", "start", "end")]
     rows = []
     for e in events:
         link = urlunsplit(
             url._replace(query=urlencode(query + [("t", f"{e.seconds}s")]), fragment="")
         )
-        rows.append(dict(**e.model_dump(), youtube_link=link))
-    from .schemas import Event
+        rows.append(
+            dict(**e.model_dump(), youtube_link=link if cfg.youtube_url else None)
+        )
+    event_fields = [*Event.model_fields, "youtube_link"]
+    if cfg.media_request_id:
+        shot_files(folder, rows, calibration, manifest)
+        event_fields.extend(LOCATION)
+    unknown = write_review(
+        folder / "unknown_events.csv",
+        rows,
+        {team["team"]: team["team_name"] for team in teams},
+    )
+    (folder / "game_report.html").write_text(
+        render(players, teams, rows), encoding="utf8"
+    )
+    manifest["unknown_event_count"] = unknown
 
     for name, data, fields in [
-        ("events", rows, [*Event.model_fields, "youtube_link"]),
-        ("player_box_score", players, players[0].keys()),
+        ("events", rows, event_fields),
+        ("player_box_score", players, PLAYER_FIELDS),
         ("team_box_score", teams, teams[0].keys()),
     ]:
         with (folder / f"{name}.csv").open("w", newline="", encoding="utf8") as f:
@@ -144,7 +174,6 @@ def export(folder, events, cfg, roster, manifest):
         (folder / f"{name}.json").write_text(
             json.dumps(data, indent=2), encoding="utf8"
         )
-    unknown = sum(e.jersey_number == "UNKNOWN" for e in events)
     lines = [
         "# Game summary",
         "",
@@ -153,6 +182,8 @@ def export(folder, events, cfg, roster, manifest):
             f"({100 * unknown / max(len(events), 1):.1f}%)"
         ),
     ]
+    if unknown:
+        lines.extend(["", "[Review unidentified plays](unknown_events.csv)"])
     for t in teams:
         lines.extend(["", f"## {t['team_name']} ({t['team']}) — {t['PTS']} points", ""])
         lines.append(
@@ -163,11 +194,7 @@ def export(folder, events, cfg, roster, manifest):
                 for k in ("FG", "3P", "FT")
             )
         )
-        leaders = [
-            p
-            for p in players
-            if p["team"] == t["team"] and p["jersey_number"] != "UNKNOWN"
-        ]
+        leaders = [p for p in players if p["team"] == t["team"]]
         lines.extend(["", "Scoring leaders", ""])
         lines.extend(
             f"- #{p['jersey_number']} — {p['PTS']} PTS, {p['REB']} REB, {p['AST']} AST"
