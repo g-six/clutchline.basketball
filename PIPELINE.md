@@ -1,0 +1,104 @@
+# Deploy Clutchline and run a game
+
+Run from the project root in Bash on Linux or macOS. Deployment creates AWS resources. Each analysis runs one paid Fargate task and can incur Gemini, network, storage and log charges. No service runs between games.
+
+## 1. Prepare the workstation
+
+Install Node.js 22.9 or newer, pnpm, Docker with Linux amd64 support and AWS CLI v2. Start Docker. Use an AWS profile that can manage CloudFormation stacks, VPC networking, security groups, ECR, S3, CloudWatch Logs, IAM roles and policies, ECS and Secrets Manager. The deployer needs iam:PassRole for both worker roles. The first ECS cluster in an account may require iam:CreateServiceLinkedRole.
+
+```bash
+pnpm install --frozen-lockfile
+docker info
+aws --version
+export AWS_PROFILE=clutchline
+export AWS_DEFAULT_REGION=us-east-1
+aws configure sso --profile "$AWS_PROFILE"  # once for an IAM Identity Center profile
+aws sso login --profile "$AWS_PROFILE"
+aws sts get-caller-identity
+cp -n .env.example .env
+chmod 600 .env
+```
+
+For an existing authenticated profile, select it and skip the SSO setup. Verify the account and region before deploying. Shell variables take priority over both environment files.
+
+## 2. Configure Google keys once
+
+- Get a [Gemini API key](https://aistudio.google.com/apikey). Verify that the selected model supports public YouTube input and that the project has sufficient billing and quota.
+- For automatic video length, [enable YouTube Data API v3](https://console.cloud.google.com/apis/library/youtube.googleapis.com) and [create a restricted key](https://console.cloud.google.com/apis/credentials). Put it in `YOUTUBE_API_KEY` in `.env`. Skip this key if supplying `--duration` on every run.
+- Store the Gemini key as a raw string in Secrets Manager in the same region with the default AWS managed encryption key. Use this Bash snippet once, or reuse an existing secret. It prints the ARN and keeps the key out of shell history.
+
+```bash
+read -rsp 'Gemini API key: ' key
+echo
+printf '%s' "$key" | aws secretsmanager create-secret \
+  --name clutchline/gemini --secret-string file:///dev/stdin \
+  --query ARN --output text
+unset key
+```
+
+Paste the resulting ARN into `GEMINI_SECRET_ARN` in `.env`. Set `AWS_DEFAULT_REGION` there to the same region as your shell. Keep both environment files private. The launcher sends only the video URL and job settings as overrides. ECS injects the Gemini key when the task starts.
+
+## 3. Deploy once and repeat after worker changes
+
+```bash
+pnpm run deploy:aws
+```
+
+The command checks the account and secret, runs launcher tests, builds the Linux amd64 Docker image and runs Python tests offline inside it. It applies `deploy/stack.yaml`, pushes a uniquely tagged image to ECR, registers a new ECS task revision and writes `.env.aws`. Keep this file for future runs. The launcher automatically loads it after `.env`. If you change AWS profiles or regions, check the active settings before running.
+
+The stack creates a dedicated VPC, one public subnet, an internet gateway and a security group with no inbound rules and outbound HTTPS. Each task receives a temporary public IPv4 address to reach Google and AWS. No NAT gateway is required. It creates separate execution and S3 task roles, a private encrypted results bucket, an ECR repository, an ECS cluster and a log group with 30-day retention. There is no always-on ECS service.
+
+For later runs, the launcher identity needs ecs:RunTask, ecs:DescribeTasks, iam:PassRole on the two roles and s3:GetObject for the six outputs. Monitoring additionally needs CloudWatch Logs read access. On a second workstation, copy the generated `.env.aws` securely and configure local credentials and `.env`.
+
+## 4. Preview and run
+
+Replace the sample YouTube ID and team values. A preview with an explicit duration contacts neither Google nor AWS. Use the actual full length in seconds if overriding duration on a real run.
+
+```bash
+game=(
+  "https://www.youtube.com/watch?v=abcdefghijk"
+  --home-team "West High" --home-color "White with red trim"
+  --away-team "North Prep" --away-color "Navy blue"
+  --start-from "05:30"
+)
+pnpm analyze "${game[@]}" --dry-run --duration 5400
+JOB_ID="game-$(date -u +%Y%m%dT%H%M%SZ)"
+echo "$JOB_ID"
+pnpm analyze "${game[@]}" --job-id "$JOB_ID"
+```
+
+The live command fetches duration with Google's YouTube SDK, starts Fargate and polls every 15 seconds. The Python worker sends the URL and absolute clip offsets to Gemini. Analysis begins at 330 seconds and continues to the end. Set `--start-from 00:00` to include the entire game. Omit `--job-id` for a generated UUID. Save the printed job ID and task ARN.
+
+## 5. Monitor, verify and recover
+
+In another terminal with the same AWS profile, load only the generated AWS settings. Substitute the printed task ARN.
+
+```bash
+set -a
+source .env.aws
+set +a
+TASK_ARN='paste-task-arn'
+aws ecs describe-tasks --cluster "$ECS_CLUSTER" --tasks "$TASK_ARN" \
+  --query 'tasks[0].{status:lastStatus,exit:containers[0].exitCode,reason:stoppedReason}'
+aws logs tail "$ECS_LOG_GROUP" --since 30m --follow \
+  --log-stream-names "worker/worker/${TASK_ARN##*/}"
+```
+
+After exit code 0 the launcher downloads all six outputs and checks the manifest. In the launching terminal inspect the results.
+
+```bash
+ls -lh "results/$JOB_ID/"
+cat "results/$JOB_ID/job_manifest.json"
+cat "results/$JOB_ID/summary_report.md"
+```
+
+Review the event links against the footage. Team and player CSVs include UNKNOWN events. A skipped part of the game is excluded from totals.
+
+- If the launcher disconnects, the task keeps running. Check ECS before resubmitting. After success, load `.env.aws` as above and use `aws s3 cp "s3://$S3_BUCKET/jobs/$JOB_ID/output/" "results/$JOB_ID/" --recursive` with the original ID.
+- If the task stopped early, correct the cause and repeat the live command with the same ID and analysis settings. Completed chunks are reused. Use a fresh ID when changing video, start time, colors, model or chunk settings.
+- For a failed launch, check CloudFormation events, the task's stopped reason, secret ARN, iam:PassRole and network access. For Gemini errors check model availability, quota and whether the video is public. See [README](README.md) for overrides and roster format.
+- To revert an image, set ECS_TASK_DEFINITION in the shell to a prior active revision ARN with compatible infrastructure. Unset it to return to the generated revision.
+
+## 6. Retire the deployment
+
+Stop submitting jobs and wait for active tasks to finish. Record the bucket name, repository URI and task family. Delete the stack through CloudFormation only when ready to remove its networking, roles, cluster and logs. The bucket, ECR repository, external secret and separately registered task revisions remain. Review and remove those separately when their data is no longer needed. Retained storage and secrets can continue to incur charges.

@@ -1,10 +1,12 @@
 # Basketball game worker
 
+Start with the [deployment and game run guide](PIPELINE.md). Use `pnpm run deploy:aws` for automatic setup. Skip the manual deployment section when using this command.
+
 One ECS RunTask invocation processes one public YouTube basketball game. The container runs `python -m src.main`, writes JSON logs to stdout, uploads the results and exits. No listening port or persistent service is needed.
 
 ## Run a game with pnpm
 
-After deploying the task once (see below), install Node.js 22.9+, pnpm, AWS CLI v2 and run `pnpm install` on the launching machine. Configure AWS credentials with ecs:RunTask, ecs:DescribeTasks, iam:PassRole for both task roles and s3:GetObject for outputs. Copy `.env.example` to `.env` and replace the example AWS values. Use comma-separated subnet and security group IDs. Keep the Gemini key in Secrets Manager.
+After deploying the task once, install Node.js 22.9+, pnpm, AWS CLI v2 and run `pnpm install` on the launching machine. Configure AWS credentials with ecs:RunTask, ecs:DescribeTasks, iam:PassRole for both task roles and s3:GetObject for outputs. For manual deployment, uncomment the infrastructure variables in `.env` and replace the example AWS values. Use comma-separated subnet and security group IDs. Keep the Gemini key in Secrets Manager.
 
 ```sh
 pnpm analyze "https://www.youtube.com/watch?v=abcdefghijk" \
@@ -33,7 +35,7 @@ docker run --rm --network none -v "$PWD/tests:/app/tests:ro" \
 
 The offline tests simulate Gemini and S3. On networks with a private CA, add `--secret id=pip_ca,src=/path/to/ca-bundle.pem` to the build. For a live local run, use Python 3.11 in a virtual environment, run `pip install -r requirements.txt`, configure AWS credentials and the environment below, then run `python -m src.main`. Live calls incur charges.
 
-## Deploy to Fargate
+## Manual alternative for existing infrastructure
 
 1. Create an S3 bucket, an ECR repository named `basketball-worker`, a CloudWatch log group named `/ecs/basketball-worker`, and a Secrets Manager secret containing the raw Gemini API key. Use a model and account that support public YouTube input.
 2. Give the ECS execution role ECR pull and CloudWatch log permissions plus `secretsmanager:GetSecretValue` for this secret. Give the task role `s3:GetObject` for checkpoints and any roster, `s3:PutObject` for checkpoints and outputs, and `s3:ListBucket` on the bucket so a missing checkpoint returns 404. Grant relevant KMS permissions for customer-managed keys. Both roles must trust `ecs-tasks.amazonaws.com`.

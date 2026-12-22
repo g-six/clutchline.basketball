@@ -5,8 +5,9 @@
     "node": ">=22.9"
   },
   "scripts": {
-    "analyze": "node --env-file-if-exists=.env scripts/analyze.mjs",
-    "test": "node --test scripts/*.test.mjs"
+    "analyze": "node --env-file-if-exists=.env --env-file-if-exists=.env.aws scripts/analyze.mjs",
+    "test": "node --test scripts/*.test.mjs",
+    "deploy:aws": "pnpm test && node --env-file-if-exists=.env scripts/deploy.mjs"
   },
   "dependencies": {
     "@googleapis/youtube": "42.0.0"

@@ -82,7 +82,7 @@ async function main() {
     securityGroups: required("ECS_SECURITY_GROUPS")
       .split(",")
       .map((s) => s.trim()),
-    assignPublicIp: "DISABLED",
+    assignPublicIp: env.ECS_ASSIGN_PUBLIC_IP || "DISABLED",
   };
   const params = {
     YOUTUBE_URL: youtube,
