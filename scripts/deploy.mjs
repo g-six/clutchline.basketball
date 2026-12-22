@@ -19,6 +19,7 @@ const secret = env.GEMINI_SECRET_ARN?.trim() || "";
 const apiKey = env.GEMINI_API_KEY?.trim();
 delete env.GEMINI_API_KEY;
 delete env.YOUTUBE_API_KEY;
+const gpu = env.ENABLE_QWEN_SPOT === "true";
 const tag = "worker-" + randomUUID();
 
 function aws(...args) {
@@ -34,6 +35,7 @@ async function buildImage(out) {
     ".dockerignore",
     "requirements.txt",
     "deploy/build.sh",
+    "deploy/Gpu.Dockerfile",
   ];
   for (const dir of ["src", "tests"]) {
     for (const file of readdirSync(dir, { withFileTypes: true })) {
@@ -122,7 +124,7 @@ function storeKey(arn) {
 }
 
 async function deploy() {
-  if (Boolean(apiKey) === Boolean(secret))
+  if ((apiKey && secret) || (!gpu && !apiKey && !secret))
     throw new Error(
       "Set exactly one of GEMINI_API_KEY or GEMINI_SECRET_ARN in .env or your shell.",
     );
@@ -166,6 +168,7 @@ async function deploy() {
       "CAPABILITY_IAM",
       "--parameter-overrides",
       "GeminiSecretArn=" + secret,
+      "GpuTag=" + (gpu ? tag : ""),
       "--no-fail-on-empty-changeset",
     ),
   );
@@ -198,7 +201,16 @@ async function deploy() {
     { name: "SITE_BUCKET", value: out.SiteBucketName },
     { name: "SITE_URL", value: out.SiteURL },
   ];
-  worker.secrets[0].valueFrom = secret || out.ManagedSecretArn;
+  if (gpu) {
+    if (!out.GpuQueueArn || !out.GpuDefinition) throw new Error("Missing Batch outputs");
+    worker.environment.push(
+      { name: "GPU_QUEUE", value: out.GpuQueueArn },
+      { name: "GPU_DEFINITION", value: out.GpuDefinition },
+      { name: "GPU_STACK", value: stack },
+    );
+  }
+  if (secret || apiKey) worker.secrets[0].valueFrom = secret || out.ManagedSecretArn;
+  else worker.secrets = [];
   worker.logConfiguration.options["awslogs-region"] = region;
   worker.logConfiguration.options["awslogs-group"] = out.LogGroup;
   const arn = aws(
@@ -214,6 +226,8 @@ async function deploy() {
   const settings = {
     AWS_DEFAULT_REGION: region,
     ECS_CLUSTER: out.ClusterName,
+    GPU_DEPLOYED: String(gpu),
+    GEMINI_DEPLOYED: String(!!(apiKey || secret)),
     ECS_TASK_DEFINITION: arn,
     ECS_SUBNETS: out.SubnetId,
     ECS_SECURITY_GROUPS: out.SecurityGroupId,

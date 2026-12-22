@@ -16,3 +16,10 @@ docker run --rm --network none --platform linux/amd64 \
 aws ecr get-login-password --region "$AWS_DEFAULT_REGION" |
   docker login --username AWS --password-stdin "$registry"
 docker push "$image"
+
+if [[ "${BUILD_GPU:-false}" == true ]]; then
+  docker build --platform linux/amd64 --build-arg WORKER="$image" \
+    -f deploy/Gpu.Dockerfile -t "$image-gpu" .
+  docker run --rm --network none -v "$PWD/tests:/app/tests:ro" --entrypoint python "$image-gpu" -m unittest discover -s tests -p test_spot.py
+  docker push "$image-gpu"
+fi

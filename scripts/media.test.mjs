@@ -118,3 +118,27 @@ test("YouTube defaults to unlisted and rejects unexpected visibility", () => {
     ),
   );
 });
+
+test("Qwen requires MP4, sends bounded windows and never enables fallback implicitly", () => {
+  const preview = (...args) => execFileSync(process.execPath,
+    [resolve("scripts/analyze.mjs"), "--dry-run", ...args], {
+      env: {
+        PATH: process.env.PATH,
+        ECS_CLUSTER: "demo", ECS_SUBNETS: "subnet", ECS_SECURITY_GROUPS: "sg",
+        S3_BUCKET: "demo", HOME_JERSEY_COLOR: "White", AWAY_JERSEY_COLOR: "Green",
+        CHUNK_SECONDS: "300", YOUTUBE_AUTO_UPLOAD: "false",
+      }, encoding: "utf8", stdio: "pipe",
+    });
+  const video = ["--video-url", "https://example.org/source.mp4"];
+  const out = preview(...video, "--qwen");
+  const { overrides } = JSON.parse(out.slice(out.indexOf("{")));
+  const params = Object.fromEntries(overrides.containerOverrides[0].environment.map(({name,value}) => [name,value]));
+  assert.equal(overrides.cpu, "2048");
+  assert.equal(params.ANALYSIS_ENGINE, "qwen");
+  assert.equal(params.CHUNK_SECONDS, "20");
+  assert.equal(params.GEMINI_FALLBACK, "false");
+  assert.match(preview(...video, "--qwen", "--gemini-fallback"), /GEMINI_FALLBACK"[^}]*"true"/);
+  assert.throws(() => preview(...video, "--qwen", "--economy"), /requires MP4/);
+  assert.throws(() => preview("https://youtu.be/abcdefghijk", "--qwen"), /requires MP4/);
+  assert.throws(() => preview(...video, "--gemini-fallback"), /requires --qwen/);
+});

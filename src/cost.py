@@ -4,6 +4,8 @@ from collections import Counter
 
 
 def cost(cfg, usage):
+    if usage.get("provider") == "qwen":
+        return 0.0  # No Gemini usage. AWS compute is billed separately.
     prompt = usage.get("prompt_token_count")
     output = usage.get("candidates_token_count")
     if prompt is None or output is None or not cfg.input_usd_per_million:

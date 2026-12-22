@@ -1,11 +1,16 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: Clutchline single-game Fargate worker infrastructure
 Parameters:
+  GpuTag:
+    Type: String
+    Default: ''
+
   GeminiSecretArn:
     Type: String
     Description: ARN of a same-region Secrets Manager secret containing the raw API key
     Default: ''
 Conditions:
+  EnableGpu: !Not [!Equals [!Ref GpuTag, '']]
   ManageGeminiSecret: !Equals [!Ref GeminiSecretArn, '']
 Resources:
   GeminiSecret:
@@ -33,6 +38,7 @@ Resources:
     Properties:
       VpcId: !Ref Network
       CidrBlock: 10.72.1.0/24
+      MapPublicIpOnLaunch: true
   Routes:
     Type: AWS::EC2::RouteTable
     Properties:
@@ -282,7 +288,7 @@ Resources:
     Type: AWS::CodeBuild::Project
     Properties:
       ServiceRole: !GetAtt BuildRole.Arn
-      TimeoutInMinutes: 30
+      TimeoutInMinutes: 60
       QueuedTimeoutInMinutes: 30
       Artifacts:
         Type: NO_ARTIFACTS
@@ -292,10 +298,12 @@ Resources:
           GroupName: !Ref BuildLogs
       Environment:
         Type: LINUX_CONTAINER
-        ComputeType: BUILD_GENERAL1_SMALL
+        ComputeType: !If [EnableGpu, BUILD_GENERAL1_MEDIUM, BUILD_GENERAL1_SMALL]
         Image: aws/codebuild/standard:7.0
         PrivilegedMode: true
         EnvironmentVariables:
+          - Name: BUILD_GPU
+            Value: !If [EnableGpu, 'true', 'false']
           - Name: SOURCE_BUCKET
             Value: !Ref Results
           - Name: IMAGE_REPOSITORY
@@ -310,7 +318,156 @@ Resources:
                 - aws s3 cp "s3://$SOURCE_BUCKET/builds/$IMAGE_TAG.tar.gz" /tmp/worker.tar.gz
                 - tar -xzf /tmp/worker.tar.gz
                 - bash deploy/build.sh
+  GpuRole:
+    Condition: EnableGpu
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ecs-tasks.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: FrameAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt Results.Arn
+                Condition:
+                  StringLike:
+                    s3:prefix: 'jobs/*/checkpoints/qwen/*/results/*'
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource:
+                  - !Sub '${Results.Arn}/jobs/*/checkpoints/qwen/*'
+              - Effect: Allow
+                Action: [s3:PutObject, s3:PutObjectTagging]
+                Resource: !Sub '${Results.Arn}/jobs/*/checkpoints/qwen/*/results/*'
+  GpuHostRole:
+    Condition: EnableGpu
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ec2.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/service-role/AmazonEC2ContainerServiceforEC2Role'
+  GpuProfile:
+    Condition: EnableGpu
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref GpuHostRole]
+  GpuLaunch:
+    Condition: EnableGpu
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateData:
+        MetadataOptions:
+          HttpTokens: required
+          HttpPutResponseHopLimit: 1
+        BlockDeviceMappings:
+          - DeviceName: /dev/xvda
+            Ebs:
+              VolumeType: gp3
+              VolumeSize: 100
+              Encrypted: true
+              DeleteOnTermination: true
+  GpuPool:
+    Condition: EnableGpu
+    Type: AWS::Batch::ComputeEnvironment
+    DependsOn: [Association, InternetRoute]
+    Properties:
+      Type: MANAGED
+      ComputeResources:
+        Type: SPOT
+        AllocationStrategy: SPOT_CAPACITY_OPTIMIZED
+        MinvCpus: 0
+        MaxvCpus: 4
+        InstanceTypes: [g5.xlarge, g6.xlarge]
+        InstanceRole: !GetAtt GpuProfile.Arn
+        Subnets: [!Ref Subnet]
+        SecurityGroupIds: [!Ref WorkerSecurityGroup]
+        Ec2Configuration:
+          - ImageType: ECS_AL2023_NVIDIA
+        LaunchTemplate:
+          LaunchTemplateId: !Ref GpuLaunch
+          Version: !GetAtt GpuLaunch.LatestVersionNumber
+  GpuQueue:
+    Condition: EnableGpu
+    Type: AWS::Batch::JobQueue
+    Properties:
+      Priority: 1
+      ComputeEnvironmentOrder:
+        - Order: 1
+          ComputeEnvironment: !Ref GpuPool
+  GpuJob:
+    Condition: EnableGpu
+    Type: AWS::Batch::JobDefinition
+    Properties:
+      Type: container
+      PlatformCapabilities: [EC2]
+      Timeout: {AttemptDurationSeconds: 14400}
+      RetryStrategy:
+        Attempts: 2
+        EvaluateOnExit:
+          - {OnStatusReason: 'Host EC2*', Action: RETRY}
+          - {OnReason: '*', Action: EXIT}
+      ContainerProperties:
+        Image: !Sub '${Repository.RepositoryUri}:${GpuTag}-gpu'
+        JobRoleArn: !GetAtt GpuRole.Arn
+        Environment:
+          - Name: S3_BUCKET
+            Value: !Ref Results
+        ResourceRequirements:
+          - {Type: GPU, Value: '1'}
+          - {Type: VCPU, Value: '4'}
+          - {Type: MEMORY, Value: '12500'}
+        LogConfiguration:
+          LogDriver: awslogs
+          Options:
+            awslogs-group: !Ref Logs
+            awslogs-region: !Ref AWS::Region
+            awslogs-stream-prefix: gpu
+  DispatchPolicy:
+    Condition: EnableGpu
+    Type: AWS::IAM::Policy
+    Properties:
+      Roles: [!Ref TaskRole]
+      PolicyName: DispatchGpu
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: batch:SubmitJob
+            Resource: [!Ref GpuQueue, !Ref GpuJob]
+          - Effect: Allow
+            Action: batch:SubmitJob
+            Resource: !Sub 'arn:${AWS::Partition}:batch:${AWS::Region}:${AWS::AccountId}:job/*'
+            Condition:
+              StringEquals:
+                aws:RequestTag/clutchline: !Ref AWS::StackName
+          - Effect: Allow
+            Action: batch:DescribeJobs
+            Resource: '*'
+          - Effect: Allow
+            Action: batch:TerminateJob
+            Resource: !Sub 'arn:${AWS::Partition}:batch:${AWS::Region}:${AWS::AccountId}:job/*'
+            Condition:
+              StringEquals:
+                aws:ResourceTag/clutchline: !Ref AWS::StackName
 Outputs:
+  GpuQueueArn:
+    Condition: EnableGpu
+    Value: !Ref GpuQueue
+  GpuDefinition:
+    Condition: EnableGpu
+    Value: !Ref GpuJob
   SiteBucketName:
     Value: !Ref SiteBucket
   SiteURL:

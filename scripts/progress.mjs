@@ -28,6 +28,10 @@ const stages = new Map(
 
 export function describeProgress(e) {
   switch (e?.message) {
+    case "gpu_staging":
+      return `Preparing Qwen frames ${e.index}/${e.total}`;
+    case "gpu_status":
+      return `GPU Spot ${e.status} · ${e.completed}/${e.total} windows · Batch ${e.batch_id}`;
     case "download":
       return (
         "Downloading MP4 · " +

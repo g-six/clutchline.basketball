@@ -35,6 +35,8 @@ test("deployment produces a runnable configuration for the registered revision",
   const outputs = {
     ManagedSecretArn: env.GEMINI_SECRET_ARN + "-managed",
     BuildProject: "project",
+    GpuDefinition: "gpu:1",
+    GpuQueueArn: "queue",
     ClusterName: "cluster",
     SubnetId: "subnet-1",
     SecurityGroupId: "sg-1",
@@ -177,4 +179,12 @@ esac`,
   );
   delete direct.GEMINI_API_KEY;
   assert.throws(deploy, /Set exactly one/);
+  rmSync(cwd + "/fail");
+  direct.ENABLE_QWEN_SPOT = "true";
+  deploy();
+  const gpu = JSON.parse(readFileSync(cwd + "/task.json", "utf8")).containerDefinitions[0];
+  assert.deepEqual(gpu.secrets, []);
+  assert.ok(gpu.environment.some(e => e.name === "GPU_DEFINITION" && e.value === "gpu:1"));
+  assert.match(readFileSync(cwd + "/commands", "utf8"), /GpuTag=worker-/);
+  assert.match(readFileSync(cwd + "/archive", "utf8"), /deploy\/Gpu.Dockerfile/);
 });

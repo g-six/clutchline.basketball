@@ -58,11 +58,13 @@ async function main() {
       "job-id": { type: "string" },
       help: { type: "boolean" },
       "dry-run": { type: "boolean" },
+      qwen: { type: "boolean" },
+      "gemini-fallback": { type: "boolean" },
       economy: { type: "boolean" },
     },
   });
   const usage =
-    'pnpm analyze (<youtube-url> | --video-url HTTPS_URL | --video-file FILE) [--youtube-replay URL] [--youtube-title TITLE] [--youtube-privacy unlisted|private|public] [--court-calibration FILE] [--home-color "White"] [--away-color "Navy"] [--home-hex "#FFFFFF"] [--away-hex "#007850"] [--home-team "Lions"] [--away-team "Bears"] [--start-from MM:SS] [--duration SECONDS] [--job-id ID] [--economy] [--dry-run]';
+    'pnpm analyze (<youtube-url> | --video-url HTTPS_URL | --video-file FILE) [--youtube-replay URL] [--youtube-title TITLE] [--youtube-privacy unlisted|private|public] [--court-calibration FILE] [--home-color "White"] [--away-color "Navy"] [--home-hex "#FFFFFF"] [--away-hex "#007850"] [--home-team "Lions"] [--away-team "Bears"] [--start-from MM:SS] [--duration SECONDS] [--job-id ID] [--economy | --qwen [--gemini-fallback]] [--dry-run]';
   if (values.help) return console.log(usage);
   const mp4 = positionals.length === 0;
   if (
@@ -85,6 +87,16 @@ async function main() {
     !env.VIDEO_SOURCE_URL
   )
     throw new Error(usage);
+  const fallback = !!values["gemini-fallback"];
+  if (values.qwen && (!mp4 || values.economy))
+    throw new Error("--qwen requires MP4 input and cannot use --economy");
+  if (fallback && !values.qwen) throw new Error("--gemini-fallback requires --qwen");
+  if (!values["dry-run"]) {
+    if (values.qwen && env.GPU_DEPLOYED !== "true")
+      throw new Error("Set ENABLE_QWEN_SPOT=true and run pnpm run deploy:aws first.");
+    if ((!values.qwen || fallback) && env.GEMINI_DEPLOYED === "false")
+      throw new Error("This deployment requires --qwen without Gemini fallback.");
+  }
   const start = values["start-from"];
   if (!/^\d{2,}:[0-5]\d$/.test(start))
     throw new Error("--start-from must be MM:SS, for example 05:30");
@@ -209,6 +221,16 @@ async function main() {
   ]) {
     if (env[key]) params[key] = env[key];
   }
+  if (values.qwen) {
+    Object.assign(params, {
+      ANALYSIS_ENGINE: "qwen",
+      GEMINI_FALLBACK: String(fallback),
+      VIDEO_FPS: "2",
+      CHUNK_SECONDS: "20",
+      OVERLAP_SECONDS: "2",
+    });
+    console.log("Qwen GPU Spot · Gemini fallback", fallback ? "enabled" : "disabled");
+  }
   if (values.economy) {
     Object.assign(params, {
       VIDEO_FPS: "2",
@@ -241,8 +263,8 @@ async function main() {
     }));
   const overrides = {
     ...(mp4 && {
-      cpu: "8192",
-      memory: "32768",
+      cpu: values.qwen ? "2048" : "8192",
+      memory: values.qwen ? "8192" : "32768",
       ephemeralStorage: { sizeInGiB: 50 },
     }),
     containerOverrides: [{ name: "worker", environment }],

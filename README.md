@@ -4,6 +4,12 @@ Start with the [deployment and game run guide](PIPELINE.md). Use `pnpm run deplo
 
 One ECS RunTask invocation processes one YouTube game, direct HTTPS MP4 or local MP4. The container runs `python -m src.main`, writes JSON logs to stdout, uploads the results and exits. No listening port or persistent service is needed.
 
+## Self-hosted Qwen for MP4
+
+Set `ENABLE_QWEN_SPOT=true` and `YOUTUBE_AUTO_UPLOAD=false` in `.env`, configure your team colors, then run `pnpm run deploy:aws`. Try `pnpm analyze --qwen --video-file game.mp4 --start-from 00:38 --duration 98` for a one-minute sample. Fargate prepares frames and publishes results. AWS Batch runs Qwen2.5-VL-7B on EC2 GPU Spot and scales back to zero. AWS charges apply. A Qwen-only deployment can omit both Gemini credentials. Add `--gemini-fallback` only to enable paid review of uncertain windows on a deployment with a Gemini key.
+
+See [GPU quotas, deployment, replay links, costs and recovery](PIPELINE.md#qwen-on-ec2-gpu-spot). Use a fresh job ID when switching providers. The local hybrid benchmark remains separate.
+
 ## Reduce video analysis costs
 
 For a new job, add `--economy` for 2 FPS, medium resolution, low thinking and 300-second windows with 10 seconds of overlap. Keep previous settings when resuming. See [cost reporting, budgets and the local Gemini/Qwen pilot](hybrid/README.md) for an experiment using a direct MP4 link and existing event exports.

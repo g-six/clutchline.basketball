@@ -22,7 +22,9 @@ class Config(BaseModel):
     home_team_name: str = "Home"
     away_team_name: str = "Away"
     roster_s3_key: str | None = None
-    gemini_api_key: SecretStr
+    analysis_engine: Literal["gemini", "qwen"] = "gemini"
+    gemini_fallback: bool = False
+    gemini_api_key: SecretStr | None = None
     gemini_model: str = "gemini-3.8-flash"
     chunk_seconds: int = Field(300, gt=0)
     overlap_seconds: int = Field(15, ge=0)
@@ -77,7 +79,19 @@ class Config(BaseModel):
             raise ValueError("Start must be earlier than the end of the video")
         if self.overlap_seconds >= self.chunk_seconds:
             raise ValueError("Overlap must be shorter than chunk")
-        if not self.gemini_api_key.get_secret_value().strip():
+        if self.analysis_engine == "qwen":
+            if not self.media_request_id or (
+                self.chunk_seconds,
+                self.overlap_seconds,
+                self.video_fps,
+            ) != (20, 2, 2):
+                raise ValueError("Qwen requires MP4 and 20s/2s/2fps settings")
+        elif self.gemini_fallback:
+            raise ValueError("Fallback requires Qwen")
+        if (self.analysis_engine == "gemini" or self.gemini_fallback) and (
+            not self.gemini_api_key
+            or not self.gemini_api_key.get_secret_value().strip()
+        ):
             raise ValueError("Missing API key")
         return self
 
@@ -103,6 +117,11 @@ class Config(BaseModel):
             }
         )
         inputs.pop("media_request_id")
+        if self.analysis_engine == "gemini":
+            inputs.pop("analysis_engine")
+            inputs.pop("gemini_fallback")
+        else:
+            inputs["gpu_pipeline"] = "Qwen2.5-VL-7B-v1"
         if self.gemini_media_resolution == "HIGH":
             inputs.pop("gemini_media_resolution")
         if self.gemini_thinking_level == "DEFAULT":

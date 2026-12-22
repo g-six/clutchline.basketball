@@ -61,6 +61,44 @@ The stack creates a dedicated VPC, one public subnet, an internet gateway and a 
 
 For later runs, the launcher identity needs ecs:RunTask, ecs:DescribeTasks, iam:PassRole on the two roles and s3:GetObject for the eight outputs. Monitoring additionally needs CloudWatch Logs read access. On a second workstation, copy the generated `.env.aws` securely and configure local credentials and `.env`.
 
+## Qwen on EC2 GPU Spot
+
+This optional MP4 path uses AWS Batch. Gemini stays the default for existing commands. For a Qwen-only run, skip the Gemini setup in section 2. Set these values in your private `.env` before deploying.
+
+```dotenv
+ENABLE_QWEN_SPOT=true
+YOUTUBE_AUTO_UPLOAD=false
+VIDEO_SOURCE_URL=https://example.org/game.mp4
+HOME_JERSEY_COLOR=White
+AWAY_JERSEY_COLOR=Green
+HOME_TEAM_NAME=EMS
+AWAY_TEAM_NAME=SJP
+PUBLISH_SITE=false
+```
+
+Replace the example URL and team assignments. You can also use `--video-file game.mp4`. Set `PUBLISH_SITE=true` to publish stats and eligible replay links publicly. To add timestamped replays, set `YOUTUBE_API_KEY` and pass `--youtube-replay "https://youtu.be/VIDEO_ID"` for the matching full-length recording. This leaves visibility unchanged and requires no owner OAuth.
+
+Check your region's **All G and VT Spot Instance Requests** quota for at least four vCPUs. The stack uses the existing subnet's availability zone, so check that it offers g5.xlarge or g6.xlarge. Capacity is variable. The deploying identity needs permissions to manage Batch compute environments, job queues and job definitions, EC2 launch templates, IAM instance profiles and service-linked roles for Batch and EC2 Spot. Keep the flag enabled across deployments. Wait for active jobs to finish before updating the stack.
+
+```bash
+pnpm run deploy:aws
+pnpm analyze --qwen --start-from 00:38 --duration 98 --dry-run
+pnpm analyze --qwen --start-from 00:38 --duration 98
+```
+
+The last command is a **paid** one-minute test, from 38 to 98 seconds. The worker downloads the full source. CodeBuild builds both images and pushes them to ECR. No local GPU is needed. Inspect the events against the footage before committing to a full game. For the full run use a fresh job ID and omit the end time.
+
+```bash
+pnpm analyze --qwen --start-from 00:38 --job-id ems-sjp-qwen-01
+```
+
+- Fargate uses 2 vCPU and 8 GiB while it downloads, samples with FFmpeg, waits for Batch and exports the game. It stages 20-second windows with 2 seconds of overlap at 2 FPS, up to 560 × 420 per frame. Private frames, plans and results follow the seven-day job lifecycle. Gemini MP4 jobs keep their existing 8 vCPU and 32 GiB.
+- A single Batch job downloads Qwen2.5-VL-7B-Instruct from Hugging Face at the revision saved for this run. Its role can read Qwen staging data and write GPU results. It receives no Google keys. No paid Qwen API is used. Inspect the Batch ID in progress logs and the GPU log stream in the stack log group.
+- With `--qwen` alone, unreadable numbers remain UNKNOWN and two invalid model responses stop the job. Automatic Gemini jersey sampling is disabled. Use `--home-hex` and `--away-hex` to set exact colors.
+- For **paid review**, deploy with a Gemini key and add `--gemini-fallback` to a new Qwen job. Gemini replaces the entire window if any jersey is UNKNOWN, visibility confidence is below 0.70, or the response fails validation twice. This can affect most windows. A GPU capacity or download failure never switches providers. The manifest lists zero-based fallback windows. Token budgets and cost estimates cover Gemini alone. AWS charges include Fargate wait time, Spot, disk, public IPv4, builds, logs, storage and networking. Savings and accuracy depend on the game.
+- For recovery, rerun the same command with the same job ID, source, start, end and flags. Completed GPU windows and finalized checkpoints are reused. Existing Gemini checkpoints require their original Gemini settings. Avoid concurrent runs of the same ID. Ctrl+C stops terminal monitoring only.
+- Batch retries a host interruption once. The coordinator terminates unfinished work on a handled stop, a 30-minute initial queue timeout or a 4½-hour overall Batch wait. GPU attempts have a four-hour timeout and check the coordinator heartbeat between windows. If Fargate disappears abruptly, check the Batch console and terminate any outstanding job. Batch scales the Spot pool to zero after idle time and deletes instance disks on termination. The queue, images, logs, buckets, IAM resources and site persist.
+
 ## 4. Preview and run
 
 For lower sampling costs on a new game, see the [economy mode and local provider benchmark guide](hybrid/README.md). Set both model prices before using JOB_BUDGET_USD. The limit is checked between calls. Do not change analysis settings when resuming earlier jobs.

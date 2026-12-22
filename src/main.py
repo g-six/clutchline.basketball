@@ -85,12 +85,24 @@ def process(cfg, store, stop, started, path=None, meta=None, calibration=None):
             start=cfg.start_from_seconds,
             end=cfg.video_duration_seconds,
         )
+        gpu_root = None
+        if cfg.analysis_engine == "qwen":
+            from . import spot
+
+            gpu_root = spot.prepare(cfg, store, stop, path, windows, fingerprint, state)
         for index, (start, end) in enumerate(windows):
             stop.check()
             log("chunk_start", index=index, total=len(windows), start=start, end=end)
             name = f"chunk_{index}.json"
             raw = store.read(store.prefix + "checkpoints/" + name, optional=True)
-            if raw is None:
+            chunk = None
+            if raw is None and gpu_root:
+                chunk = spot.candidate(
+                    store, gpu_root, index, start, end, fingerprint, cfg.gemini_fallback
+                )
+            if raw is None and chunk is None:
+                if gpu_root and not cfg.gemini_fallback:
+                    raise ValueError("Gemini fallback is disabled")
                 if not meter.allowed():
                     log(
                         "budget_stop",
@@ -119,6 +131,8 @@ def process(cfg, store, stop, started, path=None, meta=None, calibration=None):
                         plays, usage = analyzer.analyze(api, cfg, start, end)
                 finally:
                     stop.interruptible = False
+                if gpu_root:
+                    usage["provider"] = "gemini"
                 chunk = Chunk(
                     events=plays,
                     usage=usage,
@@ -126,7 +140,7 @@ def process(cfg, store, stop, started, path=None, meta=None, calibration=None):
                     start=start,
                     end=end,
                 )
-            else:
+            elif raw is not None:
                 chunk = Chunk.model_validate(raw)
                 if (chunk.fingerprint, chunk.start, chunk.end) != (
                     fingerprint,
@@ -140,6 +154,8 @@ def process(cfg, store, stop, started, path=None, meta=None, calibration=None):
             if raw is None:
                 store.checkpoint(name, chunk.model_dump())
             state["chunks_processed"] += 1
+            if gpu_root and chunk.usage.get("provider") == "gemini":
+                state["fallback_chunks"].append(index)
             amount = meter.record(chunk.usage, raw is not None)
             if state.get("estimated_job_usd") is not None:
                 state["projected_job_usd"] = round(
@@ -182,7 +198,13 @@ def process(cfg, store, stop, started, path=None, meta=None, calibration=None):
                 for side in ("HOME", "AWAY")
                 if os.getenv(side + "_HEX")
             }
-            if path and len(swatches) < 2 and events and meter.allowed():
+            if (
+                path
+                and not gpu_root
+                and len(swatches) < 2
+                and events
+                and meter.allowed()
+            ):
                 log("jersey_sampling")
                 from .jersey import extract
 
