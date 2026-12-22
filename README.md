@@ -1,6 +1,6 @@
 # Basketball game worker
 
-Start with the [deployment and game run guide](PIPELINE.md). Use `pnpm run deploy:aws` for automatic setup. Set `GEMINI_API_KEY` in your private `.env` for automatic Secrets Manager setup, or supply an existing `GEMINI_SECRET_ARN`. Skip the manual deployment section when using this command.
+Start with the [deployment and game run guide](PIPELINE.md). Use `pnpm run deploy:aws` for automatic setup. AWS CodeBuild builds and tests the worker and publishes it to Amazon ECR. Local Docker is optional. Set `GEMINI_API_KEY` in your private `.env` for automatic Secrets Manager setup, or supply an existing `GEMINI_SECRET_ARN`. Skip the manual deployment section when using this command.
 
 One ECS RunTask invocation processes one public YouTube basketball game. The container runs `python -m src.main`, writes JSON logs to stdout, uploads the results and exits. No listening port or persistent service is needed.
 
@@ -25,7 +25,7 @@ The launcher generates a job ID, launches one Fargate task, polls every 15 secon
 
 Add `--dry-run --duration 5400` to inspect overrides without contacting AWS or YouTube. Run `pnpm test` for an offline launcher test on Linux or macOS.
 
-## Verify locally
+## Optional local Docker verification
 
 ```sh
 docker build --platform linux/amd64 -t basketball-worker:1 .

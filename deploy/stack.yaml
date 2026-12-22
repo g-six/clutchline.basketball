@@ -76,6 +76,12 @@ Resources:
     DeletionPolicy: Retain
     UpdateReplacePolicy: Retain
     Properties:
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireBuildSources
+            Prefix: builds/
+            Status: Enabled
+            ExpirationInDays: 1
       BucketEncryption:
         ServerSideEncryptionConfiguration:
           - ServerSideEncryptionByDefault:
@@ -136,7 +142,80 @@ Resources:
                 Resource:
                   - !Sub '${Results.Arn}/jobs/*/checkpoints/*'
                   - !Sub '${Results.Arn}/jobs/*/output/*'
+  BuildLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 14
+  BuildRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: codebuild.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+      Policies:
+        - PolicyName: BuildAndPublish
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt BuildLogs.Arn
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub '${Results.Arn}/builds/*'
+              - Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: '*'
+              - Effect: Allow
+                Action:
+                  - ecr:BatchCheckLayerAvailability
+                  - ecr:InitiateLayerUpload
+                  - ecr:UploadLayerPart
+                  - ecr:CompleteLayerUpload
+                  - ecr:PutImage
+                  - ecr:BatchGetImage
+                Resource: !GetAtt Repository.Arn
+  WorkerBuild:
+    Type: AWS::CodeBuild::Project
+    Properties:
+      ServiceRole: !GetAtt BuildRole.Arn
+      TimeoutInMinutes: 30
+      QueuedTimeoutInMinutes: 30
+      Artifacts:
+        Type: NO_ARTIFACTS
+      LogsConfig:
+        CloudWatchLogs:
+          Status: ENABLED
+          GroupName: !Ref BuildLogs
+      Environment:
+        Type: LINUX_CONTAINER
+        ComputeType: BUILD_GENERAL1_SMALL
+        Image: aws/codebuild/standard:7.0
+        PrivilegedMode: true
+        EnvironmentVariables:
+          - Name: SOURCE_BUCKET
+            Value: !Ref Results
+          - Name: IMAGE_REPOSITORY
+            Value: !GetAtt Repository.RepositoryUri
+      Source:
+        Type: NO_SOURCE
+        BuildSpec: |
+          version: 0.2
+          phases:
+            build:
+              commands:
+                - aws s3 cp "s3://$SOURCE_BUCKET/builds/$IMAGE_TAG.tar.gz" /tmp/worker.tar.gz
+                - tar -xzf /tmp/worker.tar.gz
+                - bash deploy/build.sh
 Outputs:
+  BuildProject:
+    Value: !Ref WorkerBuild
   ManagedSecretArn:
     Condition: ManageGeminiSecret
     Value: !Ref GeminiSecret

@@ -4,11 +4,11 @@ Run from the project root in Bash on Linux or macOS. Deployment creates AWS reso
 
 ## 1. Prepare the workstation
 
-Install Node.js 22.9 or newer, pnpm, Docker with Linux amd64 support and AWS CLI v2. Start Docker. Use an AWS profile that can manage CloudFormation stacks, VPC networking, security groups, ECR, S3, CloudWatch Logs, IAM roles and policies, ECS and Secrets Manager. The deployer needs iam:PassRole for both worker roles. The first ECS cluster in an account may require iam:CreateServiceLinkedRole.
+Install Node.js 22.9 or newer, pnpm, `tar` and AWS CLI v2. AWS CodeBuild runs Docker remotely. Use an AWS profile that can manage CloudFormation stacks, VPC networking, security groups, CodeBuild, ECR, S3, CloudWatch Logs, IAM roles and policies, ECS and Secrets Manager. The deployer needs iam:PassRole for the CodeBuild service role and both worker roles. It also needs s3:PutObject under builds/, codebuild:StartBuild and codebuild:BatchGetBuilds. The first ECS cluster in an account may require iam:CreateServiceLinkedRole.
 
 ```bash
 pnpm install --frozen-lockfile
-docker info
+tar --version
 aws --version
 export AWS_PROFILE=clutchline
 export AWS_DEFAULT_REGION=us-east-1
@@ -36,7 +36,11 @@ Keep the region in `.env` consistent with your AWS profile. The deployer uses a 
 pnpm run deploy:aws
 ```
 
-The command checks the account and secret, runs launcher tests, builds the Linux amd64 Docker image and runs Python tests offline inside it. It applies `deploy/stack.yaml`, pushes a uniquely tagged image to ECR, registers a new ECS task revision and writes `.env.aws`. Keep this file for future runs. The launcher automatically loads it after `.env`. If you change AWS profiles or regions, check the active settings before running.
+The command runs launcher tests, checks your AWS configuration and applies `deploy/stack.yaml`. It uploads a compressed archive of the Dockerfile, .dockerignore, requirements, build script, worker and Python tests to the private bucket under `builds/`. S3 expires these archives after one day. The archive uses your local source files, including any uncommitted edits. It excludes environment files.
+
+CodeBuild runs `deploy/build.sh` on Linux amd64, tests the image with networking disabled and pushes it to Amazon ECR with a unique immutable tag. The build role can read the source archive and publish images without access to the Gemini secret. CodeBuild minutes and ECR storage can incur charges. The deployer prints the build ID and polls every ten seconds. For a failure, check the CodeBuild logs in CloudWatch, retained for 14 days.
+
+After CodeBuild succeeds, the deployer updates the managed key if supplied, registers the new ECS task revision and writes `.env.aws`. Keep this file for future runs. The launcher automatically loads it after `.env`. If you change AWS profiles or regions, check the active settings before running.
 
 The stack creates a dedicated VPC, one public subnet, an internet gateway and a security group with no inbound rules and outbound HTTPS. Each task receives a temporary public IPv4 address to reach Google and AWS. No NAT gateway is required. It creates separate execution and S3 task roles, a private encrypted results bucket, an ECR repository, an ECS cluster and a log group with 30-day retention. There is no always-on ECS service.
 

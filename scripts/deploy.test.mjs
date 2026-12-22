@@ -15,6 +15,17 @@ test("deployment produces a runnable configuration for the registered revision",
   const cwd = mkdtempSync(tmpdir() + "/deployment-");
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   cpSync("deploy", cwd + "/deploy", { recursive: true });
+  for (const path of [
+    "src",
+    "tests",
+    "Dockerfile",
+    ".dockerignore",
+    "requirements.txt",
+  ]) {
+    cpSync(path, cwd + "/" + path, { recursive: true });
+  }
+  writeFileSync(cwd + "/.env", "exclude-me");
+  writeFileSync(cwd + "/src/local.env", "exclude-me");
   const env = {
     PATH: cwd + ":" + process.env.PATH,
     AWS_DEFAULT_REGION: "us-east-1",
@@ -23,6 +34,7 @@ test("deployment produces a runnable configuration for the registered revision",
   };
   const outputs = {
     ManagedSecretArn: env.GEMINI_SECRET_ARN + "-managed",
+    BuildProject: "project",
     ClusterName: "cluster",
     SubnetId: "subnet-1",
     SecurityGroupId: "sg-1",
@@ -36,7 +48,7 @@ test("deployment produces a runnable configuration for the registered revision",
     OutputKey,
     OutputValue,
   }));
-  writeFileSync(cwd + "/docker", '#!/bin/sh\necho "$@" >> commands\n', {
+  writeFileSync(cwd + "/docker", "#!/bin/sh\nexit 99\n", {
     mode: 0o755,
   });
   writeFileSync(
@@ -44,7 +56,21 @@ test("deployment produces a runnable configuration for the registered revision",
     `#!/bin/sh
 [ -z "$GEMINI_API_KEY" ] || exit 10
 case "$*" in *test-private-key*) exit 11 ;; esac
+echo "$@" >> commands
 case "$2" in
+cp) tar -tzf "$3" > archive; echo "$4" > location ;;
+start-build)
+  [ "$4" = project ] || exit 14
+  echo "$6" > override
+  echo project:build ;;
+batch-get-builds)
+  [ "$4" = project:build ] || exit 15
+  if [ -f fail ]; then
+    echo '{"buildStatus":"FAILED","logs":{"deepLink":"log-url"}}'
+  else
+    echo '{"buildStatus":"SUCCEEDED","currentPhase":"COMPLETED"}'
+  fi ;;
+
 put-secret-value)
   [ "$4" = '${outputs.ManagedSecretArn}' ] || exit 12
   path=$(printf '%s' "$6" | cut -c 8-)
@@ -52,7 +78,7 @@ put-secret-value)
   printf '%s' "$path" > key-path
   ;;
 get-caller-identity) echo 123456789012 ;;
-describe-secret|deploy|get-login-password) echo ok ;;
+describe-secret|deploy) echo ok ;;
 describe-stacks) echo '${JSON.stringify(data)}' ;;
 register-task-definition) printf '%s' "$4" > task.json; echo worker:42 ;;
 *) exit 1 ;;
@@ -65,8 +91,30 @@ esac`,
   assert.equal(worker.secrets[0].valueFrom, env.GEMINI_SECRET_ARN);
   assert.equal(task.taskRoleArn, "task");
   assert.equal(task.executionRoleArn, "execution");
+  const tag = worker.image.split(":")[1];
+  assert.match(worker.image, /^example[.]test[/]repo:worker-/);
+  assert.equal(
+    readFileSync(cwd + "/override", "utf8").trim(),
+    "name=IMAGE_TAG,value=" + tag + ",type=PLAINTEXT",
+  );
+  assert.equal(
+    readFileSync(cwd + "/location", "utf8").trim(),
+    "s3://results/builds/" + tag + ".tar.gz",
+  );
+  const archive = readFileSync(cwd + "/archive", "utf8")
+    .trim()
+    .split("\n");
+  for (const f of [
+    "Dockerfile",
+    ".dockerignore",
+    "requirements.txt",
+    "src/main.py",
+    "tests/test_worker.py",
+    "deploy/build.sh",
+  ])
+    assert.ok(archive.includes(f));
   assert.ok(
-    readFileSync(cwd + "/commands", "utf8").includes("push " + worker.image),
+    !archive.some((f) => f.includes(".env") || f.includes("__pycache__")),
   );
   const preview = execFileSync(
     process.execPath,
@@ -118,6 +166,13 @@ esac`,
   }
   const path = readFileSync(cwd + "/key-path", "utf8");
   assert.throws(() => readFileSync(path), { code: "ENOENT" });
+  writeFileSync(cwd + "/fail", "");
+  writeFileSync(cwd + "/commands", "");
+  assert.throws(deploy, /CodeBuild FAILED: log-url/);
+  assert.doesNotMatch(
+    readFileSync(cwd + "/commands", "utf8"),
+    /register-task-definition|put-secret-value/,
+  );
   delete direct.GEMINI_API_KEY;
   assert.throws(deploy, /Set exactly one/);
 });

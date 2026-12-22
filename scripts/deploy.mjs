@@ -1,9 +1,11 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   mkdtempSync,
+  readdirSync,
   rmSync,
   readFileSync,
   renameSync,
@@ -26,8 +28,75 @@ function aws(...args) {
   }).trim();
 }
 
-function docker(...args) {
-  execFileSync("docker", args, { stdio: "inherit" });
+async function buildImage(out) {
+  const files = [
+    "Dockerfile",
+    ".dockerignore",
+    "requirements.txt",
+    "deploy/build.sh",
+  ];
+  for (const dir of ["src", "tests"]) {
+    for (const file of readdirSync(dir, { withFileTypes: true })) {
+      if (file.isFile() && file.name.endsWith(".py"))
+        files.push(dir + "/" + file.name);
+    }
+  }
+  const dir = mkdtempSync(join(tmpdir(), "worker-build-"));
+  const source = join(dir, "source.tar.gz");
+  try {
+    execFileSync("tar", ["-czf", source, ...files], {
+      env: { ...env, COPYFILE_DISABLE: "1" },
+    });
+    aws(
+      "s3",
+      "cp",
+      source,
+      `s3://${out.Bucket}/builds/${tag}.tar.gz`,
+      "--only-show-errors",
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  const id = aws(
+    "codebuild",
+    "start-build",
+    "--project-name",
+    out.BuildProject,
+    "--environment-variables-override",
+    `name=IMAGE_TAG,value=${tag},type=PLAINTEXT`,
+    "--query",
+    "build.id",
+    "--output",
+    "text",
+  );
+  console.log("CodeBuild", id);
+  let phase;
+  for (;;) {
+    const build = JSON.parse(
+      aws(
+        "codebuild",
+        "batch-get-builds",
+        "--ids",
+        id,
+        "--query",
+        "builds[0]",
+        "--output",
+        "json",
+      ),
+    );
+    if (!build) throw new Error("CodeBuild did not return build " + id);
+    if (build.currentPhase !== phase) {
+      phase = build.currentPhase;
+      console.log("Build phase", phase);
+    }
+    if (build.buildStatus === "SUCCEEDED")
+      return out.ImageRepository + ":" + tag;
+    if (build.buildStatus !== "IN_PROGRESS")
+      throw new Error(
+        `CodeBuild ${build.buildStatus}: ${build.logs?.deepLink || id}`,
+      );
+    await sleep(10000);
+  }
 }
 
 function storeKey(arn) {
@@ -52,7 +121,7 @@ function storeKey(arn) {
   }
 }
 
-function deploy() {
+async function deploy() {
   if (Boolean(apiKey) === Boolean(secret))
     throw new Error(
       "Set exactly one of GEMINI_API_KEY or GEMINI_SECRET_ARN in .env or your shell.",
@@ -84,35 +153,6 @@ function deploy() {
     );
   }
   console.log("Deploying", stack, "in", account, region);
-  docker(
-    "build",
-    "--platform",
-    "linux/amd64",
-    ...(env.PIP_CA_FILE
-      ? ["--secret", "id=pip_ca,src=" + env.PIP_CA_FILE]
-      : []),
-    "-t",
-    tag,
-    ".",
-  );
-  docker(
-    "run",
-    "--rm",
-    "--network",
-    "none",
-    "--platform",
-    "linux/amd64",
-    "-v",
-    process.cwd() + "/tests:/app/tests:ro",
-    "--entrypoint",
-    "python",
-    tag,
-    "-m",
-    "unittest",
-    "discover",
-    "-s",
-    "tests",
-  );
   console.log("Applying CloudFormation stack...");
   console.log(
     aws(
@@ -144,19 +184,8 @@ function deploy() {
   const out = Object.fromEntries(
     outputs.map((o) => [o.OutputKey, o.OutputValue]),
   );
+  const image = await buildImage(out);
   if (apiKey) storeKey(out.ManagedSecretArn);
-  const registry = out.ImageRepository.split("/")[0];
-  const image = out.ImageRepository + ":" + tag;
-  execFileSync(
-    "docker",
-    ["login", "--username", "AWS", "--password-stdin", registry],
-    {
-      input: aws("ecr", "get-login-password"),
-      stdio: ["pipe", "inherit", "inherit"],
-    },
-  );
-  docker("tag", tag, image);
-  docker("push", image);
   const task = JSON.parse(
     readFileSync("deploy/ecs-task-definition.json", "utf8"),
   );
@@ -201,7 +230,7 @@ function deploy() {
 }
 
 try {
-  deploy();
+  await deploy();
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;
