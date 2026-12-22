@@ -33,6 +33,17 @@ def generate(api, **kwargs):
     return api.models.generate_content(**kwargs)
 
 
+def response_schema():
+    """Send the portable Gemini schema subset and validate all constraints locally."""
+    schema = Plays.model_json_schema()
+    for model in [schema, *schema.get("$defs", {}).values()]:
+        model.pop("additionalProperties", None)
+        for field in model.get("properties", {}).values():
+            field.pop("minLength", None)
+            field.pop("pattern", None)
+    return schema
+
+
 def analyze(api, cfg, start, end):
     colors = {"HOME": cfg.home_jersey_color, "AWAY": cfg.away_jersey_color}
     system = f"""Log every live basketball event once, in chronological order.
@@ -65,7 +76,7 @@ Use N/A for non-shots. Timestamp each action using absolute video elapsed MM:SS
             system_instruction=system,
             media_resolution="MEDIA_RESOLUTION_HIGH",
             response_mime_type="application/json",
-            response_schema=Plays,
+            response_schema=response_schema(),
         ),
     )
     if (

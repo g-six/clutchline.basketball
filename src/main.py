@@ -1,5 +1,7 @@
 import hashlib
 import json
+import os
+import re
 import signal
 import sys
 import time
@@ -156,6 +158,25 @@ def run(cfg, store, stop):
             api.close()
 
 
+def gemini_failure(exc):
+    # Log only selected provider fields. SDK response objects can contain headers.
+    message = str(exc.message or "")
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if key:
+        message = message.replace(key, "[redacted]")
+    message = re.sub(r"(?i)https?://\S+|AIza[\w-]{30,}", "[redacted]", message)
+    message = re.sub(
+        r"(?i)(?:api[_ -]?key|x-goog-api-key|authorization)\s*[:=]\s*(?:bearer )?\S+",
+        "[redacted]",
+        message,
+    )
+    return {
+        "http_status": exc.code,
+        "gemini_status": exc.status,
+        "gemini_message": " ".join(message.split())[:800],
+    }
+
+
 def main():
     stop = Shutdown()
     signal.signal(signal.SIGTERM, stop.handle)
@@ -173,7 +194,7 @@ def main():
         if hasattr(exc, "response") and isinstance(exc.response, dict):
             details["aws_error"] = exc.response.get("Error", {}).get("Code")
         if isinstance(exc, analyzer.errors.APIError):
-            details["http_status"] = exc.code
+            details.update(gemini_failure(exc))
         if type(exc) is ValueError:
             details["reason"] = str(exc)
         log("failed", error=type(exc).__name__, **details)

@@ -1,3 +1,4 @@
+import { taskLogs } from "./task-logs.mjs";
 import { videoDuration } from "./duration.mjs";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -163,10 +164,22 @@ async function main() {
     }
     if (last === "STOPPED") {
       const worker = task.containers?.find((c) => c.name === "worker");
-      if (worker?.exitCode !== 0)
+      if (worker?.exitCode !== 0) {
+        if (env.ECS_LOG_GROUP) {
+          try {
+            taskLogs(arn);
+          } catch {
+            console.error(
+              "Could not read task logs. Check logs:GetLogEvents permission.",
+            );
+          }
+        }
+        console.error("Retrieve logs with pnpm task:logs", arn);
+        const reason = worker?.reason || task.stoppedReason || "Worker failed";
         throw new Error(
-          worker?.reason || task.stoppedReason || "Worker failed",
+          `Worker exit code ${worker?.exitCode ?? "unavailable"} — ${reason}`,
         );
+      }
       break;
     }
     await sleep(15000);

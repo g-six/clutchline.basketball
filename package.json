@@ -6,6 +6,7 @@
   },
   "scripts": {
     "analyze": "node --env-file-if-exists=.env --env-file-if-exists=.env.aws scripts/analyze.mjs",
+    "task:logs": "node --env-file-if-exists=.env --env-file-if-exists=.env.aws scripts/task-logs.mjs",
     "test": "node --test scripts/*.test.mjs",
     "deploy:aws": "pnpm test && node --env-file-if-exists=.env scripts/deploy.mjs"
   },

@@ -5,11 +5,30 @@ import unittest
 from unittest.mock import patch
 
 from botocore.exceptions import ClientError
+from google.genai import errors
 
-from src.main import main
+from src.main import gemini_failure, main
 
 
 class Entrypoint(unittest.TestCase):
+    @patch.dict(os.environ, {"GEMINI_API_KEY": "private-value"})
+    def test_gemini_failure(self):
+        exc = errors.ClientError(
+            400,
+            {
+                "error": {
+                    "message": "Unknown field in responseSchema. private-value https://example.org/?key=hidden",
+                    "status": "INVALID_ARGUMENT",
+                }
+            },
+        )
+        details = gemini_failure(exc)
+        self.assertEqual(details["http_status"], 400)
+        self.assertEqual(details["gemini_status"], "INVALID_ARGUMENT")
+        self.assertIn("responseSchema", details["gemini_message"])
+        self.assertNotIn("private-value", str(details))
+        self.assertNotIn("hidden", str(details))
+
     @patch("src.analyzer.client")
     @patch("src.analyzer.analyze", return_value=([], {}))
     @patch("src.s3_io.boto3.client")

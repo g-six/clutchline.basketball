@@ -159,6 +159,12 @@ class Worker(unittest.TestCase):
         self.assertEqual(usage["total_token_count"], 10)
         self.assertEqual(len(requests), 3)
         request = requests[-1]
+        schema = request["generationConfig"]["responseSchema"]
+        self.assertNotIn("additional_properties", json.dumps(schema))
+        self.assertNotIn("min_length", json.dumps(schema))
+        fields = schema["properties"]["events"]["items"]["properties"]
+        self.assertEqual(fields["team"]["enum"], ["HOME", "AWAY"])
+        self.assertEqual(set(fields), set(Event.model_fields))
         self.assertEqual(
             request["generationConfig"]["mediaResolution"], "MEDIA_RESOLUTION_HIGH"
         )

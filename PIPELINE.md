@@ -80,6 +80,8 @@ aws logs tail "$ECS_LOG_GROUP" --since 30m --follow \
   --log-stream-names "worker/worker/${TASK_ARN##*/}"
 ```
 
+For a stopped task, run `pnpm task:logs "$TASK_ARN"` from the deployment folder. It reads the last 20 CloudWatch events using `ECS_LOG_GROUP` and requires `logs:GetLogEvents`. It does not start another task. The launcher also requests these logs on failure when the group is configured.
+
 After exit code 0 the launcher downloads all six outputs and checks the manifest. In the launching terminal inspect the results.
 
 ```bash

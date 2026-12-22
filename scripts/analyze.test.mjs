@@ -108,3 +108,51 @@ test("YouTube metadata lookup converts ISO duration to seconds", async () => {
     (e) => !e.message.includes("sensitive"),
   );
 });
+
+test("failed task prints the worker exit code and reads only its own log stream", (t) => {
+  const cwd = mkdtempSync(tmpdir() + "/logs-");
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const id = "a".repeat(32);
+  const arn = "arn:aws:ecs:ap-southeast-1:123456789012:task/demo/" + id;
+  writeFileSync(
+    cwd + "/aws",
+    `#!/bin/sh
+case "$2" in
+run-task) echo '{"tasks":[{"taskArn":"${arn}"}]}' ;;
+describe-tasks) echo '{"tasks":[{"lastStatus":"STOPPED","stoppedReason":"Essential container in task exited","containers":[{"name":"worker","exitCode":137}]}]}' ;;
+get-log-events) echo "$@" > args; echo '{"events":[{"message":"worker diagnostic"}]}' ;;
+*) exit 2 ;;
+esac`,
+    { mode: 0o755 },
+  );
+  const env = {
+    PATH: cwd + ":" + process.env.PATH,
+    ECS_CLUSTER: "demo",
+    ECS_LOG_GROUP: "demo-logs",
+    ECS_SUBNETS: "subnet",
+    ECS_SECURITY_GROUPS: "sg",
+    S3_BUCKET: "demo",
+    HOME_JERSEY_COLOR: "red",
+    AWAY_JERSEY_COLOR: "blue",
+  };
+  assert.throws(
+    () =>
+      execFileSync(
+        process.execPath,
+        [
+          resolve("scripts/analyze.mjs"),
+          "https://youtu.be/abcdefghijk",
+          "--duration",
+          "300",
+        ],
+        { cwd, env, stdio: "pipe", encoding: "utf8" },
+      ),
+    (error) =>
+      error.status === 1 &&
+      /Worker exit code 137/.test(error.stderr) &&
+      /worker diagnostic/.test(error.stderr),
+  );
+  const args = readFileSync(cwd + "/args", "utf8");
+  assert.ok(args.includes("--log-stream-name worker/worker/" + id));
+  assert.ok(args.includes("--region ap-southeast-1"));
+});
