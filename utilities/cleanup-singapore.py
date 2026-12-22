@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Preview with python3 cleanup-singapore.py. Add --apply to delete."""
 
 import argparse
