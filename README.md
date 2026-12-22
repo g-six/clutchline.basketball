@@ -1,6 +1,6 @@
 # Basketball game worker
 
-Start with the [deployment and game run guide](PIPELINE.md). Use `pnpm run deploy:aws` for automatic setup. Skip the manual deployment section when using this command.
+Start with the [deployment and game run guide](PIPELINE.md). Use `pnpm run deploy:aws` for automatic setup. Set `GEMINI_API_KEY` in your private `.env` for automatic Secrets Manager setup, or supply an existing `GEMINI_SECRET_ARN`. Skip the manual deployment section when using this command.
 
 One ECS RunTask invocation processes one public YouTube basketball game. The container runs `python -m src.main`, writes JSON logs to stdout, uploads the results and exits. No listening port or persistent service is needed.
 

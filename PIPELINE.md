@@ -25,18 +25,10 @@ For an existing authenticated profile, select it and skip the SSO setup. Verify 
 
 - Get a [Gemini API key](https://aistudio.google.com/apikey). Verify that the selected model supports public YouTube input and that the project has sufficient billing and quota.
 - For automatic video length, [enable YouTube Data API v3](https://console.cloud.google.com/apis/library/youtube.googleapis.com) and [create a restricted key](https://console.cloud.google.com/apis/credentials). Put it in `YOUTUBE_API_KEY` in `.env`. Skip this key if supplying `--duration` on every run.
-- Store the Gemini key as a raw string in Secrets Manager in the same region with the default AWS managed encryption key. Use this Bash snippet once, or reuse an existing secret. It prints the ARN and keeps the key out of shell history.
+- Set `GEMINI_API_KEY` in your private `.env` or shell. Leave `GEMINI_SECRET_ARN` unset. CloudFormation creates a dedicated secret and the deployer writes the key with `secretsmanager:PutSecretValue`. Each deployment with a key adds a secret version. AWS recommends avoiding sustained updates more often than once every ten minutes.
+- Alternatively, set only `GEMINI_SECRET_ARN` to an existing same-account, same-region raw string secret using the default AWS encryption key. The deployer checks that secret without changing its value.
 
-```bash
-read -rsp 'Gemini API key: ' key
-echo
-printf '%s' "$key" | aws secretsmanager create-secret \
-  --name clutchline/gemini --secret-string file:///dev/stdin \
-  --query ARN --output text
-unset key
-```
-
-Paste the resulting ARN into `GEMINI_SECRET_ARN` in `.env`. Set `AWS_DEFAULT_REGION` there to the same region as your shell. Keep both environment files private. The launcher sends only the video URL and job settings as overrides. ECS injects the Gemini key when the task starts.
+Keep the region in `.env` consistent with your AWS profile. The deployer uses a temporary owner-only file for the AWS CLI and removes it after the write. ECS receives a secret ARN and injects the key when a task starts. The generated `.env.aws` contains no API keys. Keep your local `.env` private.
 
 ## 3. Deploy once and repeat after worker changes
 

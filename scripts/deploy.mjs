@@ -1,11 +1,22 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { readFileSync, renameSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  mkdtempSync,
+  rmSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
 
 const env = process.env;
 const region = env.AWS_REGION || env.AWS_DEFAULT_REGION;
 const stack = env.STACK_NAME || "clutchline-basketball";
-const secret = env.GEMINI_SECRET_ARN;
+const secret = env.GEMINI_SECRET_ARN?.trim() || "";
+const apiKey = env.GEMINI_API_KEY?.trim();
+delete env.GEMINI_API_KEY;
+delete env.YOUTUBE_API_KEY;
 const tag = "worker-" + randomUUID();
 
 function aws(...args) {
@@ -19,11 +30,35 @@ function docker(...args) {
   execFileSync("docker", args, { stdio: "inherit" });
 }
 
-function deploy() {
-  if (!region || !secret || !/^[a-zA-Z][a-zA-Z0-9-]{0,127}$/.test(stack))
-    throw new Error(
-      "Check AWS_DEFAULT_REGION, GEMINI_SECRET_ARN and STACK_NAME.",
+function storeKey(arn) {
+  if (!arn) throw new Error("Missing stack-managed secret ARN");
+  // AWS CLI file input keeps the key out of command arguments and stack parameters.
+  const dir = mkdtempSync(join(tmpdir(), "clutchline-"));
+  const path = join(dir, "key");
+  try {
+    writeFileSync(path, apiKey, { mode: 0o600, flag: "wx" });
+    aws(
+      "secretsmanager",
+      "put-secret-value",
+      "--secret-id",
+      arn,
+      "--secret-string",
+      "file://" + path,
+      "--query",
+      "ARN",
     );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function deploy() {
+  if (Boolean(apiKey) === Boolean(secret))
+    throw new Error(
+      "Set exactly one of GEMINI_API_KEY or GEMINI_SECRET_ARN in .env or your shell.",
+    );
+  if (!region || !/^[a-zA-Z][a-zA-Z0-9-]{0,127}$/.test(stack))
+    throw new Error("Check AWS_DEFAULT_REGION and STACK_NAME.");
   const account = aws(
     "sts",
     "get-caller-identity",
@@ -32,18 +67,22 @@ function deploy() {
     "--output",
     "text",
   );
-  if (!secret.startsWith(`arn:aws:secretsmanager:${region}:${account}:secret:`))
-    throw new Error(
-      "The secret ARN must match the active AWS account and region.",
+  if (secret) {
+    if (
+      !secret.startsWith(`arn:aws:secretsmanager:${region}:${account}:secret:`)
+    )
+      throw new Error(
+        "The secret ARN must match the active AWS account and region.",
+      );
+    aws(
+      "secretsmanager",
+      "describe-secret",
+      "--secret-id",
+      secret,
+      "--query",
+      "ARN",
     );
-  aws(
-    "secretsmanager",
-    "describe-secret",
-    "--secret-id",
-    secret,
-    "--query",
-    "ARN",
-  );
+  }
   console.log("Deploying", stack, "in", account, region);
   docker(
     "build",
@@ -105,6 +144,7 @@ function deploy() {
   const out = Object.fromEntries(
     outputs.map((o) => [o.OutputKey, o.OutputValue]),
   );
+  if (apiKey) storeKey(out.ManagedSecretArn);
   const registry = out.ImageRepository.split("/")[0];
   const image = out.ImageRepository + ":" + tag;
   execFileSync(
@@ -125,7 +165,7 @@ function deploy() {
   task.taskRoleArn = out.TaskRoleArn;
   const worker = task.containerDefinitions[0];
   worker.image = image;
-  worker.secrets[0].valueFrom = secret;
+  worker.secrets[0].valueFrom = secret || out.ManagedSecretArn;
   worker.logConfiguration.options["awslogs-region"] = region;
   worker.logConfiguration.options["awslogs-group"] = out.LogGroup;
   const arn = aws(

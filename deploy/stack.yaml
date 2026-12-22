@@ -4,7 +4,17 @@ Parameters:
   GeminiSecretArn:
     Type: String
     Description: ARN of a same-region Secrets Manager secret containing the raw API key
+    Default: ''
+Conditions:
+  ManageGeminiSecret: !Equals [!Ref GeminiSecretArn, '']
 Resources:
+  GeminiSecret:
+    Type: AWS::SecretsManager::Secret
+    Condition: ManageGeminiSecret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Description: Gemini API key for the Clutchline worker
   Network:
     Type: AWS::EC2::VPC
     Properties:
@@ -100,7 +110,7 @@ Resources:
                 Resource: !GetAtt Logs.Arn
               - Effect: Allow
                 Action: secretsmanager:GetSecretValue
-                Resource: !Ref GeminiSecretArn
+                Resource: !If [ManageGeminiSecret, !Ref GeminiSecret, !Ref GeminiSecretArn]
   TaskRole:
     Type: AWS::IAM::Role
     Properties:
@@ -127,6 +137,9 @@ Resources:
                   - !Sub '${Results.Arn}/jobs/*/checkpoints/*'
                   - !Sub '${Results.Arn}/jobs/*/output/*'
 Outputs:
+  ManagedSecretArn:
+    Condition: ManageGeminiSecret
+    Value: !Ref GeminiSecret
   ClusterName:
     Value: !Ref Cluster
   SubnetId:
