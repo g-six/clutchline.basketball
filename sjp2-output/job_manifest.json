@@ -1,0 +1,18 @@
+{
+  "job_id": "a658f05f-a1cd-4dbb-bc41-eb3767d3fd69",
+  "fingerprint": "b46ff3f0d9244023ad9585205f4e4dfaa922fce3af80acad307b017ac37dd042",
+  "chunks_processed": 33,
+  "chunks_resumed": 0,
+  "video_duration_seconds": 5451,
+  "start_from_seconds": 38,
+  "model": "gemini-3.8-flash",
+  "token_usage": {
+    "candidates_token_count": 50879,
+    "prompt_token_count": 6379058,
+    "thoughts_token_count": 348701,
+    "total_token_count": 6778638
+  },
+  "status": "success",
+  "event_count": 462,
+  "duration_seconds": 3500.498
+}

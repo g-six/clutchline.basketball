@@ -474,6 +474,21 @@ Resources:
               StringEquals:
                 aws:RequestTag/clutchline: !Ref AWS::StackName
           - Effect: Allow
+            Action: batch:TagResource
+            Resource:
+              - !Ref GpuJob
+              - !Ref GpuQueue
+              - !Sub 'arn:${AWS::Partition}:batch:${AWS::Region}:${AWS::AccountId}:job/*'
+            Condition:
+              StringEquals:
+                aws:RequestTag/clutchline: !Ref AWS::StackName
+              StringEqualsIfExists:
+                aws:ResourceTag/clutchline: !Ref AWS::StackName
+              ForAllValues:StringEquals:
+                aws:TagKeys: [clutchline]
+              'Null':
+                aws:TagKeys: 'false'
+          - Effect: Allow
             Action: batch:DescribeJobs
             Resource: '*'
           - Effect: Allow

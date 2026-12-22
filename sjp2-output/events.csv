@@ -1,0 +1,463 @@
+timestamp,period,team,jersey_color_observed,jersey_number,player_name,event_type,shot_zone,number_visibility_confidence,description,youtube_link
+00:44,1,HOME,White,16,,AST,N/A,1.0,HOME #16 passes inside to assist the layup.,https://www.youtube.com/watch?v=naXiSBMTons&t=44s
+00:45,1,HOME,White,14,,2PT_MAKE,Paint,0.9,HOME #14 makes a layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=45s
+01:04,1,AWAY,Green,UNKNOWN,,2PT_MISS,Paint,0.0,AWAY player misses a driving shot in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=64s
+01:06,1,AWAY,Green,UNKNOWN,,OREB,N/A,0.0,AWAY player secures an offensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=66s
+01:07,1,AWAY,Green,UNKNOWN,,2PT_MISS,Paint,0.0,AWAY player misses a putback attempt in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=67s
+01:09,1,HOME,White,16,,DREB,N/A,1.0,HOME #16 grabs the defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=69s
+01:15,1,HOME,White,14,,TOV,N/A,0.9,HOME #14 turns the ball over on a pass intercepted by the defense.,https://www.youtube.com/watch?v=naXiSBMTons&t=75s
+01:16,1,AWAY,Green,7,,STL,N/A,1.0,AWAY #7 steals the ball.,https://www.youtube.com/watch?v=naXiSBMTons&t=76s
+01:21,1,AWAY,Green,7,,2PT_MAKE,Paint,1.0,AWAY #7 makes a fastbreak layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=81s
+01:22,1,HOME,White,14,,FOUL,N/A,0.8,HOME #14 commits a shooting foul on AWAY #7.,https://www.youtube.com/watch?v=naXiSBMTons&t=82s
+01:56,1,AWAY,Green,7,,FT_MISS,Free Throw,1.0,AWAY #7 misses the and-one free throw.,https://www.youtube.com/watch?v=naXiSBMTons&t=116s
+01:58,1,HOME,White,14,,DREB,N/A,0.9,HOME #14 secures the defensive rebound off the missed free throw.,https://www.youtube.com/watch?v=naXiSBMTons&t=118s
+02:06,1,HOME,White,16,,3PT_MISS,Above-the-Break 3,1.0,HOME #16 misses a three-pointer from the left wing.,https://www.youtube.com/watch?v=naXiSBMTons&t=126s
+02:09,1,AWAY,Green,UNKNOWN,,DREB,N/A,0.0,AWAY player grabs the defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=129s
+02:17,1,AWAY,Green,UNKNOWN,,2PT_MISS,Paint,0.0,AWAY player misses a fastbreak layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=137s
+03:25,1,AWAY,Green,UNKNOWN,,2PT_MISS,Paint,0.0,AWAY player misses a driving 2PT layup in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=205s
+03:26,1,HOME,White,16,,DREB,N/A,0.9,HOME #16 secures the defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=206s
+03:37,1,HOME,White,14,,2PT_MISS,Paint,0.7,HOME #14 misses a 2PT shot in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=217s
+03:37,1,HOME,White,14,,OREB,N/A,0.7,HOME #14 secures the offensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=217s
+03:39,1,HOME,White,14,,2PT_MISS,Paint,0.7,HOME #14 misses a 2PT putback in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=219s
+03:41,1,AWAY,Green,UNKNOWN,,DREB,N/A,0.0,AWAY player grabs the defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=221s
+03:48,1,AWAY,Green,UNKNOWN,,3PT_MISS,Above-the-Break 3,0.0,AWAY player misses a 3PT jump shot from above the break,https://www.youtube.com/watch?v=naXiSBMTons&t=228s
+03:50,1,HOME,White,3,,DREB,N/A,0.9,HOME #3 secures the defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=230s
+03:59,1,HOME,White,14,,2PT_MISS,Paint,0.7,HOME #14 misses a 2PT shot in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=239s
+04:01,1,HOME,White,14,,OREB,N/A,0.7,HOME #14 grabs the offensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=241s
+04:01,1,HOME,White,14,,2PT_MISS,Paint,0.7,HOME #14 misses a 2PT putback attempt in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=241s
+04:03,1,AWAY,Green,4,,DREB,N/A,0.8,AWAY #4 secures the defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=243s
+04:08,1,AWAY,Green,UNKNOWN,,2PT_MISS,Paint,0.0,AWAY player misses a 2PT shot in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=248s
+04:09,1,AWAY,Green,UNKNOWN,,OREB,N/A,0.0,AWAY player grabs the offensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=249s
+04:10,1,AWAY,Green,UNKNOWN,,2PT_MISS,Paint,0.0,AWAY player misses a 2PT putback attempt,https://www.youtube.com/watch?v=naXiSBMTons&t=250s
+04:11,1,AWAY,Green,UNKNOWN,,OREB,N/A,0.0,AWAY player secures the offensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=251s
+04:12,1,AWAY,Green,UNKNOWN,,2PT_MAKE,Paint,0.0,AWAY player scores a 2PT putback in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=252s
+04:20,1,HOME,White,2,,2PT_MISS,Paint,0.9,HOME #2 misses a driving 2PT layup in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=260s
+04:21,1,HOME,White,16,,OREB,N/A,0.8,HOME #16 secures the offensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=261s
+04:22,1,HOME,White,16,,2PT_MISS,Paint,0.8,HOME #16 misses a 2PT putback in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=262s
+04:24,1,HOME,White,UNKNOWN,,3PT_MISS,Corner 3,0.0,HOME player misses a 3PT jump shot from the corner,https://www.youtube.com/watch?v=naXiSBMTons&t=264s
+04:28,1,HOME,White,14,,OREB,N/A,0.7,HOME #14 secures the offensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=268s
+04:28,1,HOME,White,14,,2PT_MISS,Paint,0.7,HOME #14 misses a 2PT putback attempt in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=268s
+04:30,1,AWAY,Green,UNKNOWN,,DREB,N/A,0.0,AWAY player secures the defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=270s
+06:03,1,AWAY,Green,UNKNOWN,,2PT_MISS,Paint,0.0,AWAY player misses a 2PT shot in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=363s
+06:05,1,AWAY,Green,UNKNOWN,,OREB,N/A,0.0,AWAY player secures the offensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=365s
+06:05,1,AWAY,Green,UNKNOWN,,2PT_MISS,Paint,0.0,AWAY player misses a 2PT putback in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=365s
+06:07,1,HOME,White,16,,DREB,N/A,0.8,HOME #16 secures the defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=367s
+06:14,1,HOME,White,UNKNOWN,,2PT_MISS,Paint,0.0,HOME player misses a driving 2PT layup in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=374s
+06:14,1,HOME,White,3,,AST,N/A,0.9,White #3 assists White #16 on a layup.,https://www.youtube.com/watch?v=naXiSBMTons&t=374s
+06:15,1,HOME,White,16,,2PT_MAKE,Paint,0.9,White #16 makes a layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=375s
+06:16,1,AWAY,Green,UNKNOWN,,DREB,N/A,0.0,AWAY player secures the defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=376s
+06:32,1,AWAY,Green,UNKNOWN,,3PT_MISS,Above-the-Break 3,0.0,Green player misses a 3-point shot from above the break.,https://www.youtube.com/watch?v=naXiSBMTons&t=392s
+06:34,1,HOME,White,2,,DREB,N/A,1.0,White #2 collects the defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=394s
+06:43,1,HOME,White,16,,2PT_MISS,Paint,0.8,White #16 misses a shot in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=403s
+06:44,1,HOME,White,16,,OREB,N/A,0.8,White #16 secures the offensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=404s
+06:45,1,HOME,White,16,,2PT_MISS,Paint,0.8,White #16 misses a putback attempt in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=405s
+06:47,1,AWAY,Green,UNKNOWN,,DREB,N/A,0.0,Green player grabs the defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=407s
+06:54,1,AWAY,Green,UNKNOWN,,AST,N/A,0.0,Green player assists on a layup.,https://www.youtube.com/watch?v=naXiSBMTons&t=414s
+06:55,1,AWAY,Green,UNKNOWN,,2PT_MAKE,Paint,0.0,Green player scores a layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=415s
+07:01,1,HOME,White,20,,TOV,N/A,0.8,White #20 commits a turnover on an errant pass out of bounds.,https://www.youtube.com/watch?v=naXiSBMTons&t=421s
+07:37,1,AWAY,Green,12,,2PT_MISS,Paint,0.9,Green #12 misses a driving layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=457s
+07:39,1,AWAY,Green,UNKNOWN,,FOUL,N/A,0.0,Green player is called for a loose ball foul.,https://www.youtube.com/watch?v=naXiSBMTons&t=459s
+08:14,1,HOME,White,UNKNOWN,,3PT_MISS,Above-the-Break 3,0.0,White player misses a 3-point shot from the wing.,https://www.youtube.com/watch?v=naXiSBMTons&t=494s
+08:16,1,HOME,White,UNKNOWN,,OREB,N/A,0.0,White player secures the offensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=496s
+08:17,1,HOME,White,UNKNOWN,,2PT_MISS,Paint,0.0,White player misses a putback attempt in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=497s
+08:18,1,AWAY,Green,UNKNOWN,,DREB,N/A,0.0,Green player grabs the defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=498s
+08:23,1,AWAY,Green,UNKNOWN,,TOV,N/A,0.0,Green player commits a turnover with a pass out of bounds.,https://www.youtube.com/watch?v=naXiSBMTons&t=503s
+08:33,1,HOME,White,4,,2PT_MAKE,Paint,1.0,White #4 drives and makes a layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=513s
+08:46,1,AWAY,Green,UNKNOWN,,3PT_MISS,Above-the-Break 3,0.0,Green player misses a 3-point attempt from the right wing.,https://www.youtube.com/watch?v=naXiSBMTons&t=526s
+08:47,1,AWAY,Green,UNKNOWN,,FOUL,N/A,0.0,Green player commits a loose ball foul battling for the rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=527s
+09:07,1,HOME,White,4,,2PT_MISS,Paint,1.0,White #4 drives and misses a contested layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=547s
+09:07,2,HOME,White,4,,2PT_MAKE,Paint,0.9,White #4 drives into the paint and makes a layup,https://www.youtube.com/watch?v=naXiSBMTons&t=547s
+09:56,2,AWAY,Green,14,,2PT_MISS,Paint,0.85,Green #14 misses a shot in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=596s
+09:58,2,HOME,White,11,,DREB,N/A,0.8,White #11 collects defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=598s
+10:12,2,HOME,White,11,,2PT_MISS,Paint,0.85,White #11 misses a layup in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=612s
+10:13,2,AWAY,Green,20,,DREB,N/A,0.9,Green #20 grabs defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=613s
+10:15,2,AWAY,Green,7,,2PT_MAKE,Paint,0.85,Green #7 finishes a fast-break layup in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=615s
+10:30,2,HOME,White,11,,2PT_MISS,Paint,0.8,White #11 misses a layup in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=630s
+10:31,2,AWAY,Green,20,,DREB,N/A,0.9,Green #20 secures defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=631s
+10:47,2,AWAY,Green,20,,2PT_MISS,Paint,0.85,Green #20 misses a putback attempt in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=647s
+10:48,2,HOME,White,UNKNOWN,,FOUL,N/A,0.0,Personal foul committed by Home player,https://www.youtube.com/watch?v=naXiSBMTons&t=648s
+11:27,2,AWAY,Green,2,,3PT_MISS,Above-the-Break 3,0.85,Green #2 misses a three-pointer from above the break,https://www.youtube.com/watch?v=naXiSBMTons&t=687s
+11:30,2,HOME,White,11,,DREB,N/A,0.8,White #11 grabs defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=690s
+11:35,2,HOME,White,7,,2PT_MISS,Paint,0.85,White #7 misses a layup attempt in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=695s
+11:36,2,HOME,White,7,,OREB,N/A,0.85,White #7 collects offensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=696s
+11:38,2,HOME,White,4,,3PT_MISS,Above-the-Break 3,0.9,White #4 misses a three-point attempt from above the break,https://www.youtube.com/watch?v=naXiSBMTons&t=698s
+11:40,1,HOME,White,11,,2PT_MISS,Paint,0.9,White #11 misses a contested 2-point shot in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=700s
+11:41,2,AWAY,Green,20,,DREB,N/A,0.9,Green #20 secures defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=701s
+11:58,1,AWAY,Green,7,,2PT_MISS,Paint,0.9,Green #7 drives and misses a driving floater in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=718s
+12:00,1,AWAY,Green,11,,OREB,N/A,0.9,Green #11 grabs an offensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=720s
+12:00,1,HOME,White,UNKNOWN,,FOUL,N/A,0.0,White player commits a shooting foul on Green #11.,https://www.youtube.com/watch?v=naXiSBMTons&t=720s
+12:24,1,AWAY,Green,11,,FT_MISS,Free Throw,0.9,Green #11 misses the first free throw.,https://www.youtube.com/watch?v=naXiSBMTons&t=744s
+12:37,1,AWAY,Green,11,,FT_MAKE,Free Throw,0.9,Green #11 makes the second free throw.,https://www.youtube.com/watch?v=naXiSBMTons&t=757s
+12:52,1,HOME,White,7,,2PT_MISS,Paint,0.9,White #7 misses a driving layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=772s
+12:54,1,HOME,White,11,,OREB,N/A,0.9,White #11 grabs an offensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=774s
+12:55,1,HOME,White,11,,2PT_MISS,Paint,0.9,White #11 misses a putback layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=775s
+12:56,1,HOME,White,11,,OREB,N/A,0.9,White #11 grabs another offensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=776s
+12:57,1,HOME,White,11,,2PT_MAKE,Paint,0.9,White #11 makes a putback layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=777s
+13:13,1,AWAY,Green,11,,2PT_MISS,Paint,0.8,Green #11 misses a hook shot in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=793s
+13:14,1,HOME,White,11,,DREB,N/A,0.9,White #11 secures the defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=794s
+13:20,1,HOME,White,7,,2PT_MAKE,Paint,0.9,White #7 finishes a fast-break layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=800s
+13:21,1,AWAY,Green,UNKNOWN,,FOUL,N/A,0.0,Green player commits a shooting foul on White #7 on the layup.,https://www.youtube.com/watch?v=naXiSBMTons&t=801s
+13:30,1,HOME,White,7,,FT_MISS,Free Throw,0.9,White #7 misses the and-one free throw.,https://www.youtube.com/watch?v=naXiSBMTons&t=810s
+13:55,1,AWAY,Green,3,,2PT_MISS,Paint,0.85,Green #3 drives and misses a contested layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=835s
+13:56,1,HOME,White,11,,DREB,N/A,0.9,White #11 gathers the defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=836s
+14:08,1,HOME,White,11,,2PT_MISS,Paint,0.85,White #11 misses a contested shot in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=848s
+14:10,1,AWAY,Green,UNKNOWN,,FOUL,N/A,0.0,Green player commits a shooting foul on White #11.,https://www.youtube.com/watch?v=naXiSBMTons&t=850s
+14:30,1,HOME,White,11,,FT_MISS,Free Throw,0.9,White #11 misses the first free throw.,https://www.youtube.com/watch?v=naXiSBMTons&t=870s
+14:30,1,AWAY,Green,UNKNOWN,,FT_MAKE,Free Throw,0.0,Green player makes free throw,https://www.youtube.com/watch?v=naXiSBMTons&t=870s
+14:43,1,AWAY,Green,UNKNOWN,,FT_MISS,Free Throw,0.0,Green player misses free throw,https://www.youtube.com/watch?v=naXiSBMTons&t=883s
+14:47,1,HOME,White,11,,FOUL,N/A,0.9,White #11 commits a loose ball foul,https://www.youtube.com/watch?v=naXiSBMTons&t=887s
+15:06,1,HOME,White,3,,SUB,N/A,0.8,White #3 enters the game,https://www.youtube.com/watch?v=naXiSBMTons&t=906s
+15:15,1,AWAY,Green,UNKNOWN,,FT_MAKE,Free Throw,0.0,Green player makes free throw,https://www.youtube.com/watch?v=naXiSBMTons&t=915s
+15:28,1,AWAY,Green,UNKNOWN,,FT_MISS,Free Throw,0.0,Green player misses free throw,https://www.youtube.com/watch?v=naXiSBMTons&t=928s
+15:30,1,AWAY,Green,UNKNOWN,,OREB,N/A,0.0,Green player grabs an offensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=930s
+15:31,1,AWAY,Green,UNKNOWN,,TOV,N/A,0.0,Green player turns the ball over out of bounds,https://www.youtube.com/watch?v=naXiSBMTons&t=931s
+16:14,1,AWAY,Green,3,,FOUL,N/A,0.9,Green #3 commits a personal foul,https://www.youtube.com/watch?v=naXiSBMTons&t=974s
+16:32,1,HOME,White,16,,2PT_MISS,Paint,0.85,White #16 misses a 2-point shot in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=992s
+16:33,1,AWAY,Green,UNKNOWN,,DREB,N/A,0.0,Green player secures a defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=993s
+18:31,2,AWAY,Green,14,,3PT_MISS,Corner 3,1.0,Green #14 misses a corner 3-point shot,https://www.youtube.com/watch?v=naXiSBMTons&t=1111s
+18:32,2,AWAY,Green,13,,OREB,N/A,1.0,Green #13 grabs an offensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=1112s
+18:33,2,AWAY,Green,13,,2PT_MISS,Paint,1.0,Green #13 misses a putback attempt in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=1113s
+18:34,2,HOME,Maroon,14,,DREB,N/A,1.0,Maroon #14 grabs a defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=1114s
+18:35,2,HOME,Maroon,14,,TOV,N/A,1.0,Maroon #14 commits a turnover on an intercepted pass,https://www.youtube.com/watch?v=naXiSBMTons&t=1115s
+18:35,2,AWAY,Green,3,,STL,N/A,1.0,Green #3 steals the ball,https://www.youtube.com/watch?v=naXiSBMTons&t=1115s
+18:37,2,AWAY,Green,3,,2PT_MAKE,Paint,1.0,Green #3 makes a fast break layup in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=1117s
+18:49,2,HOME,Maroon,8,,2PT_MISS,Paint,1.0,Maroon #8 misses a driving layup in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=1129s
+18:49,2,AWAY,Green,13,,BLK,N/A,1.0,Green #13 blocks the shot,https://www.youtube.com/watch?v=naXiSBMTons&t=1129s
+18:50,2,HOME,Maroon,1,,OREB,N/A,1.0,Maroon #1 gathers the offensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=1130s
+18:52,2,AWAY,Green,7,,FOUL,N/A,1.0,Green #7 commits a personal foul,https://www.youtube.com/watch?v=naXiSBMTons&t=1132s
+18:58,2,HOME,Maroon,2,,TOV,N/A,1.0,Maroon #2 loses the ball on a drive,https://www.youtube.com/watch?v=naXiSBMTons&t=1138s
+18:58,2,AWAY,Green,4,,STL,N/A,1.0,Green #4 steals the ball,https://www.youtube.com/watch?v=naXiSBMTons&t=1138s
+19:03,2,AWAY,Green,14,,2PT_MISS,Paint,1.0,Green #14 misses a fast break layup in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=1143s
+19:09,2,HOME,Maroon,16,,FOUL,N/A,1.0,Maroon #16 commits an offensive foul,https://www.youtube.com/watch?v=naXiSBMTons&t=1149s
+19:09,2,HOME,Maroon,16,,TOV,N/A,1.0,Maroon #16 turns the ball over on an offensive foul,https://www.youtube.com/watch?v=naXiSBMTons&t=1149s
+19:20,2,AWAY,Green,7,,3PT_MISS,Above-the-Break 3,1.0,Green #7 misses an above-the-break 3-point shot,https://www.youtube.com/watch?v=naXiSBMTons&t=1160s
+19:22,2,HOME,Maroon,14,,DREB,N/A,1.0,Maroon #14 secures a defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=1162s
+19:36,2,HOME,Maroon,2,,TOV,N/A,1.0,Maroon #2 turns the ball over on a drive into the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=1176s
+19:36,2,AWAY,Green,3,,STL,N/A,1.0,Green #3 steals the ball,https://www.youtube.com/watch?v=naXiSBMTons&t=1176s
+19:50,2,AWAY,Green,3,,TOV,N/A,1.0,Green #3 loses possession on a drive,https://www.youtube.com/watch?v=naXiSBMTons&t=1190s
+19:50,2,HOME,Maroon,1,,STL,N/A,1.0,Maroon #1 recovers the loose ball for a steal,https://www.youtube.com/watch?v=naXiSBMTons&t=1190s
+19:54,2,HOME,Maroon,1,,TOV,N/A,1.0,Maroon #1 throws an intercepted pass,https://www.youtube.com/watch?v=naXiSBMTons&t=1194s
+19:54,2,AWAY,Green,4,,STL,N/A,1.0,Green #4 intercepts the pass,https://www.youtube.com/watch?v=naXiSBMTons&t=1194s
+19:54,1,HOME,White,3,,FOUL,N/A,0.9,White #3 is called for a personal foul.,https://www.youtube.com/watch?v=naXiSBMTons&t=1194s
+19:57,2,AWAY,Green,4,,TOV,N/A,1.0,Green #4 commits a turnover throwing the ball out of bounds,https://www.youtube.com/watch?v=naXiSBMTons&t=1197s
+20:19,1,AWAY,Green,3,,2PT_MISS,Mid-Range,0.9,Green #3 misses a mid-range jump shot.,https://www.youtube.com/watch?v=naXiSBMTons&t=1219s
+20:48,1,HOME,White,8,,2PT_MISS,Paint,0.95,White #8 misses a driving shot in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=1248s
+20:50,1,AWAY,Green,24,,DREB,N/A,0.8,Green #24 secures the defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=1250s
+20:51,1,HOME,White,16,,FOUL,N/A,0.95,White #16 commits a rebounding foul.,https://www.youtube.com/watch?v=naXiSBMTons&t=1251s
+23:16,2,HOME,White,16,,3PT_MISS,Corner 3,0.9,White #16 misses a three-pointer from the left corner.,https://www.youtube.com/watch?v=naXiSBMTons&t=1396s
+23:17,2,HOME,White,14,,OREB,N/A,0.8,White #14 offensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=1397s
+23:23,2,HOME,White,14,,2PT_MISS,Paint,0.8,White #14 misses a two-pointer in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=1403s
+23:24,2,AWAY,Green,UNKNOWN,,DREB,N/A,0.0,Green defensive rebound in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=1404s
+23:41,2,AWAY,Green,UNKNOWN,,TOV,N/A,0.0,Green turnover.,https://www.youtube.com/watch?v=naXiSBMTons&t=1421s
+24:09,2,AWAY,Green,UNKNOWN,,FOUL,N/A,0.0,Green personal foul.,https://www.youtube.com/watch?v=naXiSBMTons&t=1449s
+24:25,2,HOME,White,14,,2PT_MISS,Paint,0.8,White #14 misses a turnaround jumper in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=1465s
+24:30,2,HOME,White,4,,OREB,N/A,0.9,White #4 recovers the loose ball for an offensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=1470s
+24:50,2,HOME,White,14,,2PT_MISS,Paint,0.8,White #14 misses a layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=1490s
+24:51,2,HOME,White,14,,OREB,N/A,0.8,White #14 offensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=1491s
+24:52,2,HOME,White,14,,2PT_MISS,Paint,0.8,White #14 misses a putback layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=1492s
+24:53,2,HOME,White,14,,OREB,N/A,0.8,White #14 offensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=1493s
+24:58,2,HOME,White,3,,3PT_MISS,Above-the-Break 3,1.0,White #3 misses a three-pointer from above the break.,https://www.youtube.com/watch?v=naXiSBMTons&t=1498s
+25:00,2,AWAY,Green,UNKNOWN,,DREB,N/A,0.0,Green defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=1500s
+25:08,2,AWAY,Green,UNKNOWN,,AST,N/A,0.0,Green assist.,https://www.youtube.com/watch?v=naXiSBMTons&t=1508s
+25:10,2,AWAY,Green,2,,3PT_MAKE,Above-the-Break 3,0.7,Green #2 makes a three-pointer from above the break.,https://www.youtube.com/watch?v=naXiSBMTons&t=1510s
+25:22,2,HOME,White,3,,2PT_MISS,Paint,1.0,White #3 misses a driving layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=1522s
+25:23,2,AWAY,Green,UNKNOWN,,FOUL,N/A,0.0,Green shooting foul.,https://www.youtube.com/watch?v=naXiSBMTons&t=1523s
+25:23,2,HOME,White,UNKNOWN,,FOUL,N/A,0.0,"Foul called against HOME, leading to free throws",https://www.youtube.com/watch?v=naXiSBMTons&t=1523s
+25:51,2,AWAY,Green,UNKNOWN,,FT_MAKE,Free Throw,0.0,Free throw made,https://www.youtube.com/watch?v=naXiSBMTons&t=1551s
+25:57,2,AWAY,Green,UNKNOWN,,FT_MAKE,Free Throw,0.0,Free throw made,https://www.youtube.com/watch?v=naXiSBMTons&t=1557s
+26:13,2,HOME,White,16,,2PT_MISS,Paint,0.9,2-point shot missed in the paint by #16,https://www.youtube.com/watch?v=naXiSBMTons&t=1573s
+26:14,2,HOME,White,3,,OREB,N/A,0.8,Offensive rebound secured by #3,https://www.youtube.com/watch?v=naXiSBMTons&t=1574s
+26:14,2,HOME,White,3,,2PT_MISS,Paint,0.8,Putback 2-point shot missed in the paint by #3,https://www.youtube.com/watch?v=naXiSBMTons&t=1574s
+26:16,2,AWAY,Green,UNKNOWN,,DREB,N/A,0.0,Defensive rebound secured,https://www.youtube.com/watch?v=naXiSBMTons&t=1576s
+26:21,2,AWAY,Green,UNKNOWN,,2PT_MISS,Paint,0.0,Layup attempt missed in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=1581s
+26:22,2,AWAY,Green,UNKNOWN,,OREB,N/A,0.0,Offensive rebound secured,https://www.youtube.com/watch?v=naXiSBMTons&t=1582s
+26:23,2,HOME,White,UNKNOWN,,FOUL,N/A,0.0,Foul called against HOME,https://www.youtube.com/watch?v=naXiSBMTons&t=1583s
+26:49,2,AWAY,Green,UNKNOWN,,3PT_MISS,Above-the-Break 3,0.0,3-point shot missed from above the break,https://www.youtube.com/watch?v=naXiSBMTons&t=1609s
+26:52,2,HOME,White,20,,DREB,N/A,0.8,Defensive rebound secured by #20,https://www.youtube.com/watch?v=naXiSBMTons&t=1612s
+27:01,2,HOME,White,UNKNOWN,,2PT_MISS,Paint,0.0,2-point shot missed in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=1621s
+27:03,2,HOME,White,UNKNOWN,,OREB,N/A,0.0,Offensive rebound secured,https://www.youtube.com/watch?v=naXiSBMTons&t=1623s
+27:04,2,HOME,White,UNKNOWN,,FOUL,N/A,0.0,Foul called on HOME during battle for the ball,https://www.youtube.com/watch?v=naXiSBMTons&t=1624s
+27:26,2,AWAY,Green,UNKNOWN,,2PT_MISS,Paint,0.0,2-point shot missed in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=1646s
+27:28,2,AWAY,Green,UNKNOWN,,OREB,N/A,0.0,Offensive rebound secured,https://www.youtube.com/watch?v=naXiSBMTons&t=1648s
+27:30,2,AWAY,Green,UNKNOWN,,2PT_MISS,Paint,0.0,Putback 2-point shot missed in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=1650s
+27:32,2,HOME,White,UNKNOWN,,DREB,N/A,0.0,Defensive rebound secured,https://www.youtube.com/watch?v=naXiSBMTons&t=1652s
+27:54,2,HOME,White,UNKNOWN,,TOV,N/A,0.0,Turnover in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=1674s
+28:01,2,HOME,White,UNKNOWN,,3PT_MISS,Above-the-Break 3,0.0,3-point shot missed from above the break,https://www.youtube.com/watch?v=naXiSBMTons&t=1681s
+28:04,2,AWAY,Green,UNKNOWN,,DREB,N/A,0.0,Defensive rebound secured,https://www.youtube.com/watch?v=naXiSBMTons&t=1684s
+28:04,2,HOME,White,UNKNOWN,,FOUL,N/A,0.0,Foul called on HOME on rebound contest,https://www.youtube.com/watch?v=naXiSBMTons&t=1684s
+28:24,2,AWAY,Green,12,,2PT_MISS,Paint,0.9,#12 drives to the rim and misses a 2-point shot in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=1704s
+28:25,2,HOME,White,20,,DREB,N/A,0.9,#20 grabs the defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=1705s
+28:36,2,HOME,White,20,,2PT_MISS,Paint,0.9,#20 takes a contested layup in the paint and misses.,https://www.youtube.com/watch?v=naXiSBMTons&t=1716s
+28:37,2,AWAY,Green,UNKNOWN,,FOUL,N/A,0.0,Foul called on the Green team contesting the shot.,https://www.youtube.com/watch?v=naXiSBMTons&t=1717s
+29:27,2,HOME,White,20,,FT_MISS,Free Throw,0.9,#20 misses the first free throw.,https://www.youtube.com/watch?v=naXiSBMTons&t=1767s
+29:41,2,HOME,White,20,,FT_MISS,Free Throw,0.9,#20 misses the second free throw.,https://www.youtube.com/watch?v=naXiSBMTons&t=1781s
+29:43,2,AWAY,Green,10,,DREB,N/A,0.9,#10 secures the defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=1783s
+29:58,2,AWAY,Green,8,,2PT_MISS,Paint,0.9,#8 drives and misses a floater in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=1798s
+30:00,2,HOME,White,16,,DREB,N/A,0.9,#16 collects the defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=1800s
+30:01,2,HOME,White,16,,TOV,N/A,0.9,#16 has the ball poked away for a turnover.,https://www.youtube.com/watch?v=naXiSBMTons&t=1801s
+30:01,2,AWAY,Green,10,,STL,N/A,0.9,#10 steals the ball.,https://www.youtube.com/watch?v=naXiSBMTons&t=1801s
+30:04,2,AWAY,Green,12,,3PT_MISS,Above-the-Break 3,0.9,#12 misses an above-the-break 3-pointer.,https://www.youtube.com/watch?v=naXiSBMTons&t=1804s
+30:07,2,HOME,White,16,,DREB,N/A,0.9,#16 grabs the defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=1807s
+30:11,2,HOME,White,4,,2PT_MISS,Paint,0.9,#4 attempts a driving layup in the paint and misses.,https://www.youtube.com/watch?v=naXiSBMTons&t=1811s
+30:11,2,AWAY,Green,10,,BLK,N/A,0.9,#10 blocks #4's layup attempt.,https://www.youtube.com/watch?v=naXiSBMTons&t=1811s
+30:33,2,HOME,White,20,,3PT_MISS,Above-the-Break 3,0.9,#20 misses an above-the-break 3-point shot.,https://www.youtube.com/watch?v=naXiSBMTons&t=1833s
+30:36,2,AWAY,Green,10,,DREB,N/A,0.9,#10 grabs the defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=1836s
+30:51,2,AWAY,Green,10,,TOV,N/A,0.9,#10 loses possession for a turnover.,https://www.youtube.com/watch?v=naXiSBMTons&t=1851s
+30:51,2,HOME,White,2,,STL,N/A,0.9,#2 steals the ball and initiates a fastbreak.,https://www.youtube.com/watch?v=naXiSBMTons&t=1851s
+30:54,2,HOME,White,2,,2PT_MISS,Paint,0.9,#2 misses a fastbreak layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=1854s
+30:55,2,HOME,White,2,,OREB,N/A,0.9,#2 grabs the offensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=1855s
+30:56,2,HOME,White,2,,2PT_MISS,Paint,0.9,#2 misses a second-chance putback attempt in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=1856s
+30:57,2,AWAY,Green,10,,DREB,N/A,0.9,#10 secures the defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=1857s
+31:10,2,AWAY,Green,UNKNOWN,,2PT_MAKE,Paint,0.0,Green makes a driving layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=1870s
+31:25,2,HOME,White,20,,2PT_MISS,Paint,0.8,White #20 attempts a shot in the paint and misses.,https://www.youtube.com/watch?v=naXiSBMTons&t=1885s
+31:26,2,HOME,White,20,,OREB,N/A,0.8,White #20 grabs offensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=1886s
+31:44,2,HOME,White,UNKNOWN,,2PT_MISS,Paint,0.0,White attempts a shot in the paint and misses.,https://www.youtube.com/watch?v=naXiSBMTons&t=1904s
+31:46,2,HOME,White,UNKNOWN,,OREB,N/A,0.0,White grabs offensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=1906s
+32:11,2,AWAY,Green,UNKNOWN,,FOUL,N/A,0.0,Foul called on Green.,https://www.youtube.com/watch?v=naXiSBMTons&t=1931s
+32:37,2,AWAY,Green,UNKNOWN,,FOUL,N/A,0.0,Foul called on Green.,https://www.youtube.com/watch?v=naXiSBMTons&t=1957s
+38:39,3,HOME,White,14,,2PT_MISS,Paint,0.85,White #14 misses a 2-point shot in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=2319s
+38:41,3,AWAY,Green,14,,DREB,N/A,0.7,Green #14 defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=2321s
+38:45,3,AWAY,Green,7,,2PT_MISS,Paint,0.9,Green #7 misses a 2-point layup in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=2325s
+38:46,3,HOME,White,20,,DREB,N/A,0.9,White #20 defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=2326s
+38:53,3,HOME,White,14,,2PT_MISS,Paint,0.85,White #14 misses a 2-point shot in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=2333s
+38:53,3,AWAY,Green,14,,FOUL,N/A,0.7,Green #14 personal foul,https://www.youtube.com/watch?v=naXiSBMTons&t=2333s
+39:15,3,HOME,White,14,,FT_MISS,Free Throw,0.85,White #14 misses free throw,https://www.youtube.com/watch?v=naXiSBMTons&t=2355s
+40:01,2,HOME,White,14,,FT_MISS,Free Throw,0.95,White #14 misses free throw,https://www.youtube.com/watch?v=naXiSBMTons&t=2401s
+40:02,2,AWAY,Green,16,,DREB,N/A,0.9,Green #16 secures defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=2402s
+40:05,2,AWAY,Green,16,,TOV,N/A,0.85,Green #16 has pass intercepted,https://www.youtube.com/watch?v=naXiSBMTons&t=2405s
+40:05,2,HOME,White,3,,STL,N/A,0.9,White #3 intercepts pass for a steal,https://www.youtube.com/watch?v=naXiSBMTons&t=2405s
+40:08,2,HOME,White,14,,3PT_MISS,Corner 3,0.85,White #14 misses 3-pointer from the right corner,https://www.youtube.com/watch?v=naXiSBMTons&t=2408s
+40:59,2,AWAY,Green,8,,TOV,N/A,0.9,Green #8 commits a turnover,https://www.youtube.com/watch?v=naXiSBMTons&t=2459s
+41:15,2,HOME,White,14,,2PT_MISS,Paint,0.9,White #14 misses driving layup in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=2475s
+41:15,2,AWAY,Green,UNKNOWN,,FOUL,N/A,0.0,Green fouls White #14 on the shot,https://www.youtube.com/watch?v=naXiSBMTons&t=2475s
+41:38,2,HOME,White,14,,FT_MAKE,Free Throw,0.95,White #14 makes free throw 1 of 2,https://www.youtube.com/watch?v=naXiSBMTons&t=2498s
+41:51,2,HOME,White,14,,FT_MAKE,Free Throw,0.95,White #14 makes free throw 2 of 2,https://www.youtube.com/watch?v=naXiSBMTons&t=2511s
+42:04,2,AWAY,Green,UNKNOWN,,3PT_MISS,Above-the-Break 3,0.0,Green misses 3-pointer from above the break,https://www.youtube.com/watch?v=naXiSBMTons&t=2524s
+42:05,2,AWAY,Green,16,,OREB,N/A,0.9,Green #16 grabs offensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=2525s
+42:06,2,AWAY,Green,16,,2PT_MISS,Paint,0.9,Green #16 misses putback layup in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=2526s
+42:07,2,HOME,White,20,,DREB,N/A,0.9,White #20 secures defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=2527s
+42:08,2,AWAY,Green,UNKNOWN,,OREB,N/A,0.0,Green player collects offensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=2528s
+42:09,2,AWAY,Green,UNKNOWN,,2PT_MAKE,Paint,0.0,Green player scores putback layup in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=2529s
+42:24,2,HOME,White,14,,2PT_MISS,Paint,0.9,Maroon #14 misses a shot in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=2544s
+42:25,2,HOME,White,14,,OREB,N/A,0.9,Maroon #14 grabs an offensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=2545s
+42:26,2,HOME,White,14,,2PT_MISS,Paint,0.9,Maroon #14 misses putback in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=2546s
+42:27,2,HOME,White,14,,OREB,N/A,0.9,Maroon #14 grabs an offensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=2547s
+42:30,2,AWAY,Green,UNKNOWN,,FOUL,N/A,0.0,Green player commits a shooting foul on Maroon #14,https://www.youtube.com/watch?v=naXiSBMTons&t=2550s
+44:41,4,HOME,White,14,,FT_MAKE,Free Throw,1.0,Home player #14 makes free throw 1 of 2.,https://www.youtube.com/watch?v=naXiSBMTons&t=2681s
+44:54,4,HOME,White,14,,FT_MAKE,Free Throw,1.0,Home player #14 makes free throw 2 of 2.,https://www.youtube.com/watch?v=naXiSBMTons&t=2694s
+45:09,4,AWAY,Green,UNKNOWN,,2PT_MISS,Paint,0.0,Away player misses two-point shot in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=2709s
+45:11,4,HOME,White,UNKNOWN,,DREB,N/A,0.0,Home player secures defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=2711s
+45:14,4,HOME,White,UNKNOWN,,TOV,N/A,0.0,Home player turns the ball over out of bounds.,https://www.youtube.com/watch?v=naXiSBMTons&t=2714s
+45:38,4,AWAY,Green,UNKNOWN,,2PT_MISS,Paint,0.0,Away player misses two-point shot in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=2738s
+45:39,4,HOME,White,UNKNOWN,,DREB,N/A,0.0,Home player secures defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=2739s
+45:41,4,HOME,White,UNKNOWN,,TOV,N/A,0.0,Home player turns over the ball.,https://www.youtube.com/watch?v=naXiSBMTons&t=2741s
+45:41,4,AWAY,Green,UNKNOWN,,STL,N/A,0.0,Away player steals the ball.,https://www.youtube.com/watch?v=naXiSBMTons&t=2741s
+45:42,4,AWAY,Green,UNKNOWN,,2PT_MAKE,Paint,0.0,Away player makes fast-break layup.,https://www.youtube.com/watch?v=naXiSBMTons&t=2742s
+45:51,4,HOME,White,3,,2PT_MISS,Paint,0.9,Home player #3 misses two-point shot in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=2751s
+45:53,4,AWAY,Green,UNKNOWN,,DREB,N/A,0.0,Away player secures defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=2753s
+45:57,4,HOME,White,14,,FOUL,N/A,0.9,Home player #14 commits a shooting foul.,https://www.youtube.com/watch?v=naXiSBMTons&t=2757s
+45:58,4,AWAY,Green,UNKNOWN,,2PT_MISS,Paint,0.0,Away player misses two-point shot in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=2758s
+45:59,4,HOME,White,20,,DREB,N/A,0.9,Home player #20 secures defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=2759s
+46:30,4,AWAY,Green,UNKNOWN,,3PT_MISS,Above-the-Break 3,0.0,Away player misses three-point shot from above the break.,https://www.youtube.com/watch?v=naXiSBMTons&t=2790s
+46:32,4,HOME,White,14,,DREB,N/A,0.8,Home player #14 secures defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=2792s
+46:42,4,HOME,White,UNKNOWN,,2PT_MAKE,Paint,0.0,Home player makes two-point shot in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=2802s
+48:14,2,AWAY,green,UNKNOWN,,TOV,N/A,0.0,Green ball handler loses possession and turns the ball over,https://www.youtube.com/watch?v=naXiSBMTons&t=2894s
+48:14,2,HOME,white,14,,STL,N/A,0.9,White 14 pokes the ball away and secures the steal,https://www.youtube.com/watch?v=naXiSBMTons&t=2894s
+48:21,2,HOME,white,14,,2PT_MISS,Paint,0.9,White 14 misses a fastbreak layup in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=2901s
+48:24,2,AWAY,green,4,,DREB,N/A,0.9,Green 4 secures the defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=2904s
+48:29,2,AWAY,green,4,,2PT_MISS,Paint,0.9,Green 4 misses a transition layup in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=2909s
+48:29,2,HOME,white,16,,FOUL,N/A,0.9,White 16 commits a shooting foul,https://www.youtube.com/watch?v=naXiSBMTons&t=2909s
+48:56,2,AWAY,green,4,,FT_MISS,Free Throw,0.9,Green 4 misses the free throw,https://www.youtube.com/watch?v=naXiSBMTons&t=2936s
+48:57,2,HOME,white,16,,DREB,N/A,0.9,White 16 gathers the defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=2937s
+49:15,2,HOME,white,14,,2PT_MISS,Paint,0.9,White 14 misses a driving layup in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=2955s
+49:16,2,HOME,white,14,,OREB,N/A,0.9,White 14 grabs the offensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=2956s
+49:17,2,HOME,white,14,,2PT_MISS,Paint,0.9,White 14 misses the putback attempt in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=2957s
+49:18,2,AWAY,green,UNKNOWN,,DREB,N/A,0.0,Green secures the defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=2958s
+49:26,2,AWAY,green,UNKNOWN,,FOUL,N/A,0.0,Green player commits an offensive foul,https://www.youtube.com/watch?v=naXiSBMTons&t=2966s
+49:26,2,AWAY,green,UNKNOWN,,TOV,N/A,0.0,Green player commits a turnover on the offensive foul,https://www.youtube.com/watch?v=naXiSBMTons&t=2966s
+49:50,2,HOME,white,16,,2PT_MISS,Paint,0.9,White 16 misses a shot in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=2990s
+49:51,2,HOME,white,14,,OREB,N/A,0.9,White 14 grabs the offensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=2991s
+49:52,2,HOME,white,14,,2PT_MISS,Paint,0.9,White 14 misses the putback attempt,https://www.youtube.com/watch?v=naXiSBMTons&t=2992s
+49:53,2,AWAY,green,UNKNOWN,,FOUL,N/A,0.0,Green commits a foul on the rebounding battle,https://www.youtube.com/watch?v=naXiSBMTons&t=2993s
+50:35,3,HOME,White,14,,FT_MAKE,Free Throw,0.9,Free throw made,https://www.youtube.com/watch?v=naXiSBMTons&t=3035s
+50:54,3,HOME,White,14,,FT_MISS,Free Throw,0.9,Free throw missed,https://www.youtube.com/watch?v=naXiSBMTons&t=3054s
+50:57,3,AWAY,Green,UNKNOWN,,DREB,N/A,0.0,Defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=3057s
+51:56,3,HOME,White,14,,2PT_MISS,Paint,0.9,Two point miss,https://www.youtube.com/watch?v=naXiSBMTons&t=3116s
+51:58,3,HOME,White,7,,OREB,N/A,0.9,Offensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=3118s
+52:23,3,HOME,White,14,,2PT_MAKE,Paint,0.9,Two point make,https://www.youtube.com/watch?v=naXiSBMTons&t=3143s
+52:33,3,AWAY,Green,7,,3PT_MISS,Above-the-Break 3,0.9,Three point miss,https://www.youtube.com/watch?v=naXiSBMTons&t=3153s
+52:36,3,HOME,White,14,,DREB,N/A,0.85,Defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=3156s
+53:13,3,HOME,White,14,,SUB,N/A,0.85,#14 enters the game for HOME,https://www.youtube.com/watch?v=naXiSBMTons&t=3193s
+53:24,3,HOME,White,16,,FT_MAKE,Free Throw,0.95,#16 makes free throw,https://www.youtube.com/watch?v=naXiSBMTons&t=3204s
+53:51,3,AWAY,Green,7,,TOV,N/A,0.9,#7 turns the ball over,https://www.youtube.com/watch?v=naXiSBMTons&t=3231s
+53:52,3,HOME,White,2,,STL,N/A,0.85,#2 steals the ball,https://www.youtube.com/watch?v=naXiSBMTons&t=3232s
+54:06,3,HOME,White,2,,2PT_MISS,Paint,0.9,#2 misses driving layup,https://www.youtube.com/watch?v=naXiSBMTons&t=3246s
+54:07,3,AWAY,Green,UNKNOWN,,FOUL,N/A,0.0,Shooting foul called on AWAY,https://www.youtube.com/watch?v=naXiSBMTons&t=3247s
+54:27,3,HOME,White,2,,FT_MISS,Free Throw,0.95,#2 misses first free throw,https://www.youtube.com/watch?v=naXiSBMTons&t=3267s
+54:42,3,HOME,White,2,,FT_MISS,Free Throw,0.95,#2 misses second free throw,https://www.youtube.com/watch?v=naXiSBMTons&t=3282s
+54:44,3,AWAY,Green,UNKNOWN,,DREB,N/A,0.0,AWAY player secures defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=3284s
+54:52,3,AWAY,Green,UNKNOWN,,2PT_MISS,Paint,0.0,AWAY player misses close shot in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=3292s
+54:53,3,HOME,White,14,,DREB,N/A,0.9,#14 secures defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=3293s
+54:56,3,HOME,White,14,,AST,N/A,0.9,#14 assists on fast break,https://www.youtube.com/watch?v=naXiSBMTons&t=3296s
+54:56,3,HOME,White,2,,2PT_MAKE,Paint,0.95,#2 makes fast break layup,https://www.youtube.com/watch?v=naXiSBMTons&t=3296s
+55:51,2,AWAY,Green,UNKNOWN,,3PT_MISS,Corner 3,0.0,Green misses a 3-point shot from the corner.,https://www.youtube.com/watch?v=naXiSBMTons&t=3351s
+55:56,2,AWAY,Green,9,,OREB,N/A,0.9,#9 Green collects the offensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=3356s
+55:57,2,HOME,White,14,,FOUL,N/A,0.9,#14 White commits a loose-ball foul during the rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=3357s
+56:16,2,HOME,White,14,,FOUL,N/A,0.9,#14 White commits a personal foul.,https://www.youtube.com/watch?v=naXiSBMTons&t=3376s
+56:43,2,AWAY,Green,10,,2PT_MISS,Paint,0.9,#10 Green misses a layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=3403s
+56:44,2,HOME,White,8,,DREB,N/A,0.9,#8 White secures the defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=3404s
+56:54,2,HOME,White,7,,2PT_MISS,Paint,0.9,#7 White misses a layup along the baseline.,https://www.youtube.com/watch?v=naXiSBMTons&t=3414s
+56:57,2,HOME,White,7,,OREB,N/A,0.9,#7 White tracks down the offensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=3417s
+57:01,2,HOME,White,14,,2PT_MISS,Paint,0.9,#14 White misses a layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=3421s
+57:02,2,AWAY,Green,9,,DREB,N/A,0.9,#9 Green grabs the defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=3422s
+57:13,2,AWAY,Green,2,,3PT_MISS,Above-the-Break 3,0.9,#2 Green misses a 3-point shot above the break.,https://www.youtube.com/watch?v=naXiSBMTons&t=3433s
+57:15,2,HOME,White,8,,DREB,N/A,0.9,#8 White grabs the defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=3435s
+57:20,2,HOME,White,8,,2PT_MISS,Paint,0.9,#8 White misses a transition layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=3440s
+57:21,2,AWAY,Green,9,,DREB,N/A,0.9,#9 Green secures the defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=3441s
+57:22,2,AWAY,Green,9,,TOV,N/A,0.9,#9 Green commits a turnover stepping out of bounds.,https://www.youtube.com/watch?v=naXiSBMTons&t=3442s
+57:42,2,HOME,White,14,,2PT_MISS,Paint,0.9,#14 White has a layup blocked in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=3462s
+57:42,2,AWAY,Green,9,,BLK,N/A,0.9,#9 Green blocks the layup attempt by White.,https://www.youtube.com/watch?v=naXiSBMTons&t=3462s
+57:46,2,AWAY,Green,2,,DREB,N/A,0.9,#2 Green recovers the loose ball for a defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=3466s
+57:52,2,AWAY,Green,UNKNOWN,,3PT_MISS,Corner 3,0.0,Green misses a 3-point shot from the corner.,https://www.youtube.com/watch?v=naXiSBMTons&t=3472s
+57:54,2,HOME,White,14,,DREB,N/A,0.9,#14 White pulls down the defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=3474s
+57:57,2,HOME,White,14,,3PT_MISS,Above-the-Break 3,0.9,#14 White misses a full-court heave at the buzzer.,https://www.youtube.com/watch?v=naXiSBMTons&t=3477s
+60:11,4,HOME,White,2,,FOUL,N/A,0.9,Maroon #2 commits an offensive player-control foul.,https://www.youtube.com/watch?v=naXiSBMTons&t=3611s
+60:11,4,HOME,White,2,,TOV,N/A,0.9,Maroon #2 commits a turnover on the player-control foul.,https://www.youtube.com/watch?v=naXiSBMTons&t=3611s
+60:26,4,AWAY,Green,UNKNOWN,,TOV,N/A,0.0,Green commits an out-of-bounds turnover on an errant pass.,https://www.youtube.com/watch?v=naXiSBMTons&t=3626s
+60:44,4,HOME,White,8,,3PT_MISS,Above-the-Break 3,0.9,Maroon #8 misses a three-point attempt from above the break.,https://www.youtube.com/watch?v=naXiSBMTons&t=3644s
+60:47,4,HOME,White,8,,OREB,N/A,0.85,Maroon #8 collects his own offensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=3647s
+60:48,4,HOME,White,8,,TOV,N/A,0.85,Maroon #8 turns the ball over after being stripped.,https://www.youtube.com/watch?v=naXiSBMTons&t=3648s
+60:48,4,AWAY,Green,7,,STL,N/A,0.9,Green #7 steals the ball.,https://www.youtube.com/watch?v=naXiSBMTons&t=3648s
+60:52,4,AWAY,Green,7,,2PT_MISS,Paint,0.9,Green #7 misses a fastbreak layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=3652s
+60:54,4,HOME,White,2,,DREB,N/A,0.9,Maroon #2 gathers the defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=3654s
+61:02,4,HOME,White,2,,2PT_MAKE,Paint,0.9,Maroon #2 scores on a driving layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=3662s
+61:10,4,AWAY,Green,7,,2PT_MISS,Paint,0.9,Green #7 misses a floater in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=3670s
+61:12,4,AWAY,Green,UNKNOWN,,OREB,N/A,0.0,Green collects an offensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=3672s
+61:15,4,AWAY,Green,UNKNOWN,,2PT_MISS,Paint,0.0,Green misses a shot in the paint while drawing a foul.,https://www.youtube.com/watch?v=naXiSBMTons&t=3675s
+61:16,4,HOME,White,20,,FOUL,N/A,0.8,Maroon #20 commits a shooting foul.,https://www.youtube.com/watch?v=naXiSBMTons&t=3676s
+61:34,4,AWAY,Green,UNKNOWN,,2PT_MISS,Paint,0.0,AWAY Green misses 2PT layup in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=3694s
+61:35,4,AWAY,Green,UNKNOWN,,OREB,N/A,0.0,AWAY Green offensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=3695s
+61:36,4,AWAY,Green,UNKNOWN,,2PT_MISS,Paint,0.0,AWAY Green misses 2PT putback,https://www.youtube.com/watch?v=naXiSBMTons&t=3696s
+61:37,4,HOME,White,20,,DREB,N/A,1.0,HOME White #20 secures defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=3697s
+61:50,4,HOME,White,16,,2PT_MAKE,Paint,1.0,HOME White #16 scores 2PT layup in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=3710s
+61:51,4,AWAY,Green,UNKNOWN,,FOUL,N/A,0.0,Shooting foul on AWAY Green on HOME White #16,https://www.youtube.com/watch?v=naXiSBMTons&t=3711s
+62:13,4,HOME,White,16,,FT_MISS,Free Throw,1.0,HOME White #16 misses free throw,https://www.youtube.com/watch?v=naXiSBMTons&t=3733s
+62:14,4,AWAY,Green,UNKNOWN,,DREB,N/A,0.0,AWAY Green defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=3734s
+62:25,4,AWAY,Green,UNKNOWN,,2PT_MISS,Paint,0.0,AWAY Green misses 2PT layup,https://www.youtube.com/watch?v=naXiSBMTons&t=3745s
+62:26,4,AWAY,Green,UNKNOWN,,OREB,N/A,0.0,AWAY Green offensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=3746s
+62:27,4,AWAY,Green,UNKNOWN,,2PT_MISS,Paint,0.0,AWAY Green misses 2PT putback,https://www.youtube.com/watch?v=naXiSBMTons&t=3747s
+62:27,4,HOME,White,20,,DREB,N/A,1.0,HOME White #20 secures defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=3747s
+62:33,4,HOME,White,UNKNOWN,,2PT_MISS,Paint,0.0,HOME White misses 2PT transition layup,https://www.youtube.com/watch?v=naXiSBMTons&t=3753s
+62:35,4,AWAY,Green,UNKNOWN,,DREB,N/A,0.0,AWAY Green secures defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=3755s
+62:39,4,AWAY,Green,UNKNOWN,,2PT_MISS,Paint,0.0,AWAY Green misses 2PT fast break layup,https://www.youtube.com/watch?v=naXiSBMTons&t=3759s
+62:41,4,HOME,White,20,,DREB,N/A,1.0,HOME White #20 secures defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=3761s
+64:21,4,AWAY,Green,7,,FOUL,N/A,0.9,Green #7 commits an offensive (charging) foul,https://www.youtube.com/watch?v=naXiSBMTons&t=3861s
+64:21,4,AWAY,Green,7,,TOV,N/A,0.9,Turnover by Green #7 on the offensive foul,https://www.youtube.com/watch?v=naXiSBMTons&t=3861s
+65:36,4,HOME,Maroon,8,,2PT_MISS,Paint,0.9,Maroon #8 misses a driving 2PT layup,https://www.youtube.com/watch?v=naXiSBMTons&t=3936s
+65:37,4,AWAY,Green,7,,DREB,N/A,0.9,Defensive rebound by Green #7,https://www.youtube.com/watch?v=naXiSBMTons&t=3937s
+65:42,4,HOME,Maroon,16,,FOUL,N/A,0.9,Maroon #16 commits a personal foul in transition defense,https://www.youtube.com/watch?v=naXiSBMTons&t=3942s
+66:16,4,AWAY,Green,3,,3PT_MISS,Above-the-Break 3,0.9,Green #3 misses a 3PT jump shot from the wing,https://www.youtube.com/watch?v=naXiSBMTons&t=3976s
+66:19,4,AWAY,Green,UNKNOWN,,OREB,N/A,0.0,Offensive rebound by Green player,https://www.youtube.com/watch?v=naXiSBMTons&t=3979s
+66:26,4,AWAY,Green,UNKNOWN,,2PT_MISS,Paint,0.0,Green player misses a 2PT shot in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=3986s
+66:28,4,AWAY,Green,7,,OREB,N/A,0.9,Offensive rebound by Green #7,https://www.youtube.com/watch?v=naXiSBMTons&t=3988s
+66:30,4,AWAY,Green,7,,2PT_MAKE,Paint,0.9,Green #7 makes a putback 2PT layup,https://www.youtube.com/watch?v=naXiSBMTons&t=3990s
+66:36,4,HOME,Maroon,16,,2PT_MISS,Paint,0.9,Maroon #16 misses a 2PT driving layup,https://www.youtube.com/watch?v=naXiSBMTons&t=3996s
+66:38,4,HOME,Maroon,16,,OREB,N/A,0.9,Offensive rebound by Maroon #16,https://www.youtube.com/watch?v=naXiSBMTons&t=3998s
+66:39,4,HOME,Maroon,16,,TOV,N/A,0.9,Maroon #16 loses the ball out of bounds,https://www.youtube.com/watch?v=naXiSBMTons&t=3999s
+66:42,4,HOME,White,UNKNOWN,,3PT_MISS,Above-the-Break 3,0.0,White misses a 3-point jump shot from the left wing.,https://www.youtube.com/watch?v=naXiSBMTons&t=4002s
+67:05,4,AWAY,Green,UNKNOWN,,2PT_MISS,Paint,0.0,Green misses a contested layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=4025s
+67:06,4,HOME,White,14,,FOUL,N/A,0.9,#14 White commits a shooting foul.,https://www.youtube.com/watch?v=naXiSBMTons&t=4026s
+67:31,4,AWAY,Green,UNKNOWN,,FT_MAKE,Free Throw,0.0,Green makes the first free throw.,https://www.youtube.com/watch?v=naXiSBMTons&t=4051s
+67:36,4,HOME,White,20,,SUB,N/A,0.9,#20 White enters the game.,https://www.youtube.com/watch?v=naXiSBMTons&t=4056s
+67:36,4,HOME,White,7,,SUB,N/A,0.9,#7 White exits the game.,https://www.youtube.com/watch?v=naXiSBMTons&t=4056s
+67:46,4,AWAY,Green,UNKNOWN,,FT_MAKE,Free Throw,0.0,Green makes the second free throw.,https://www.youtube.com/watch?v=naXiSBMTons&t=4066s
+67:57,4,HOME,White,UNKNOWN,,2PT_MISS,Paint,0.0,White misses a layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=4077s
+67:58,4,HOME,White,UNKNOWN,,OREB,N/A,0.0,White grabs an offensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=4078s
+67:59,4,HOME,White,UNKNOWN,,2PT_MISS,Paint,0.0,White misses a putback attempt in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=4079s
+68:01,4,AWAY,Green,24,,DREB,N/A,0.9,#24 Green secures the defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=4081s
+68:02,4,AWAY,Green,24,,TOV,N/A,0.9,#24 Green commits a turnover on an outlet pass.,https://www.youtube.com/watch?v=naXiSBMTons&t=4082s
+68:03,4,HOME,White,20,,STL,N/A,0.9,#20 White intercepts the pass for a steal.,https://www.youtube.com/watch?v=naXiSBMTons&t=4083s
+68:07,4,HOME,White,UNKNOWN,,2PT_MISS,Paint,0.0,White misses a transition layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=4087s
+68:08,4,HOME,White,UNKNOWN,,OREB,N/A,0.0,White collects an offensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=4088s
+68:15,4,HOME,White,14,,2PT_MISS,Paint,0.9,#14 White misses a driving shot in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=4095s
+68:18,4,AWAY,Green,24,,DREB,N/A,0.9,#24 Green grabs the defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=4098s
+68:30,4,AWAY,Green,24,,2PT_MISS,Paint,0.9,#24 Green misses a shot in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=4110s
+68:32,4,AWAY,Green,UNKNOWN,,OREB,N/A,0.0,Green secures the offensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=4112s
+68:36,4,HOME,White,2,,FOUL,N/A,0.9,#2 White commits a personal foul on the drive.,https://www.youtube.com/watch?v=naXiSBMTons&t=4116s
+69:13,4,AWAY,Green,24,,FT_MISS,Free Throw,0.9,#24 Green misses the first free throw.,https://www.youtube.com/watch?v=naXiSBMTons&t=4153s
+69:25,4,AWAY,Green,20,,FT_MISS,Free Throw,0.8,Green #20 misses free throw,https://www.youtube.com/watch?v=naXiSBMTons&t=4165s
+69:26,4,AWAY,Green,24,,FT_MAKE,Free Throw,0.9,#24 Green makes the second free throw.,https://www.youtube.com/watch?v=naXiSBMTons&t=4166s
+69:27,4,HOME,White,16,,DREB,N/A,0.7,White #16 defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=4167s
+69:39,4,HOME,White,14,,2PT_MISS,Paint,0.8,White #14 misses 2pt layup in paint,https://www.youtube.com/watch?v=naXiSBMTons&t=4179s
+69:41,4,HOME,White,20,,OREB,N/A,0.7,White #20 offensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=4181s
+69:42,4,HOME,White,20,,2PT_MAKE,Paint,0.7,White #20 scores 2pt putback in paint,https://www.youtube.com/watch?v=naXiSBMTons&t=4182s
+70:02,4,AWAY,Green,7,,2PT_MISS,Paint,0.8,Green #7 misses 2pt shot in paint,https://www.youtube.com/watch?v=naXiSBMTons&t=4202s
+70:05,4,AWAY,Green,20,,OREB,N/A,0.7,Green #20 offensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=4205s
+70:25,4,HOME,White,14,,2PT_MAKE,Paint,0.8,White #14 scores 2pt layup in paint,https://www.youtube.com/watch?v=naXiSBMTons&t=4225s
+70:46,4,AWAY,Green,UNKNOWN,,2PT_MISS,Paint,0.0,Green player misses 2pt shot in paint,https://www.youtube.com/watch?v=naXiSBMTons&t=4246s
+70:46,4,HOME,White,UNKNOWN,,BLK,N/A,0.0,White player block,https://www.youtube.com/watch?v=naXiSBMTons&t=4246s
+70:47,4,AWAY,Green,UNKNOWN,,OREB,N/A,0.0,Green player offensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=4247s
+70:47,4,AWAY,Green,UNKNOWN,,2PT_MAKE,Paint,0.0,Green player scores 2pt putback in paint,https://www.youtube.com/watch?v=naXiSBMTons&t=4247s
+71:03,4,HOME,White,UNKNOWN,,2PT_MISS,Paint,0.0,White player misses 2pt shot in paint,https://www.youtube.com/watch?v=naXiSBMTons&t=4263s
+71:07,4,HOME,White,UNKNOWN,,FOUL,N/A,0.0,White foul on rebound attempt,https://www.youtube.com/watch?v=naXiSBMTons&t=4267s
+71:33,4,AWAY,Green,20,,FT_MAKE,Free Throw,0.8,Green #20 makes free throw,https://www.youtube.com/watch?v=naXiSBMTons&t=4293s
+71:49,4,AWAY,Green,20,,FT_MISS,Free Throw,0.8,Green #20 misses free throw,https://www.youtube.com/watch?v=naXiSBMTons&t=4309s
+71:52,4,HOME,White,UNKNOWN,,DREB,N/A,0.0,White defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=4312s
+71:57,4,AWAY,Green,UNKNOWN,,FOUL,N/A,0.0,Green foul,https://www.youtube.com/watch?v=naXiSBMTons&t=4317s
+72:32,4,AWAY,Green,UNKNOWN,,FT_MISS,Free Throw,0.0,Green player misses free throw.,https://www.youtube.com/watch?v=naXiSBMTons&t=4352s
+72:34,4,HOME,White,16,,DREB,N/A,1.0,White #16 secures the defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=4354s
+72:39,4,HOME,White,2,,2PT_MISS,Paint,1.0,White #2 drives and misses a runner in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=4359s
+72:41,4,HOME,White,14,,OREB,N/A,0.8,White #14 grabs the offensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=4361s
+72:42,4,HOME,White,14,,2PT_MISS,Paint,0.8,White #14 misses a putback attempt in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=4362s
+72:42,4,AWAY,Green,UNKNOWN,,FOUL,N/A,0.0,Green player commits a foul during the rebound battle.,https://www.youtube.com/watch?v=naXiSBMTons&t=4362s
+73:09,4,HOME,White,2,,AST,N/A,1.0,White #2 delivers an assist to White #16.,https://www.youtube.com/watch?v=naXiSBMTons&t=4389s
+73:11,4,HOME,White,16,,2PT_MAKE,Paint,1.0,White #16 converts a driving layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=4391s
+73:30,4,HOME,White,14,,FOUL,N/A,0.8,White #14 commits a personal foul.,https://www.youtube.com/watch?v=naXiSBMTons&t=4410s
+73:41,4,AWAY,Green,UNKNOWN,,FT_MISS,Free Throw,0.0,Green player misses free throw.,https://www.youtube.com/watch?v=naXiSBMTons&t=4421s
+73:42,4,AWAY,Green,6,,OREB,N/A,1.0,Green #6 grabs the offensive rebound off the missed free throw.,https://www.youtube.com/watch?v=naXiSBMTons&t=4422s
+73:47,4,AWAY,Green,8,,3PT_MISS,Above-the-Break 3,0.8,Green #8 misses a three-point attempt from above the break.,https://www.youtube.com/watch?v=naXiSBMTons&t=4427s
+73:49,4,HOME,White,16,,DREB,N/A,1.0,White #16 gathers the defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=4429s
+73:53,4,HOME,White,2,,TOV,N/A,1.0,White #2 turns the ball over on a steal by Green #6.,https://www.youtube.com/watch?v=naXiSBMTons&t=4433s
+73:53,4,AWAY,Green,6,,STL,N/A,1.0,Green #6 steals the ball from White #2.,https://www.youtube.com/watch?v=naXiSBMTons&t=4433s
+73:56,4,AWAY,Green,6,,2PT_MAKE,Paint,1.0,Green #6 scores on a fastbreak layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=4436s
+74:08,4,HOME,White,8,,TOV,N/A,0.9,White #8 commits a turnover throwing the ball out of bounds.,https://www.youtube.com/watch?v=naXiSBMTons&t=4448s
+76:09,4,AWAY,Green,8,,3PT_MAKE,Above-the-Break 3,1.0,Green #8 sinks a 3-point shot from above the break on the right wing.,https://www.youtube.com/watch?v=naXiSBMTons&t=4569s
+78:02,4,HOME,White,14,,2PT_MISS,Paint,1.0,Maroon #14 drives along the right baseline and misses a 2PT shot in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=4682s
+78:37,4,AWAY,Green,8,,TOV,N/A,0.9,Green #8 throws a pass that is intercepted,https://www.youtube.com/watch?v=naXiSBMTons&t=4717s
+78:38,4,HOME,White,14,,STL,N/A,1.0,Maroon #14 intercepts the pass for a steal,https://www.youtube.com/watch?v=naXiSBMTons&t=4718s
+80:19,4,HOME,White,14,,2PT_MISS,Paint,1.0,Maroon #14 cuts to the basket and misses a 2PT shot in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=4819s
+80:20,4,AWAY,Green,7,,DREB,N/A,0.9,Green #7 secures the defensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=4820s
+80:28,4,AWAY,Green,UNKNOWN,,3PT_MISS,Above-the-Break 3,0.0,Green player misses a buzzer-beating 3PT shot from above the break,https://www.youtube.com/watch?v=naXiSBMTons&t=4828s
+80:28,4,AWAY,Green,UNKNOWN,,2PT_MISS,Paint,0.0,AWAY player misses a 2PT layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=4828s
+81:58,5,HOME,White,14,,2PT_MISS,Paint,1.0,HOME #14 misses a 2PT driving layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=4918s
+81:59,5,AWAY,Green,UNKNOWN,,DREB,N/A,0.0,AWAY player secures the defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=4919s
+82:13,5,AWAY,Green,UNKNOWN,,2PT_MISS,Paint,0.0,AWAY player misses a 2PT layup in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=4933s
+82:14,5,HOME,White,16,,DREB,N/A,1.0,HOME #16 secures the defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=4934s
+82:18,5,AWAY,Green,UNKNOWN,,FOUL,N/A,0.0,AWAY player commits a shooting foul on HOME #8.,https://www.youtube.com/watch?v=naXiSBMTons&t=4938s
+83:01,5,HOME,White,8,,FT_MISS,Free Throw,1.0,HOME #8 misses the first free throw.,https://www.youtube.com/watch?v=naXiSBMTons&t=4981s
+83:21,5,HOME,White,8,,FT_MAKE,Free Throw,1.0,HOME #8 makes the second free throw.,https://www.youtube.com/watch?v=naXiSBMTons&t=5001s
+83:21,4,HOME,White,2,,FOUL,N/A,0.9,White #2 commits a reach-in foul.,https://www.youtube.com/watch?v=naXiSBMTons&t=5001s
+83:51,4,AWAY,Green,7,,FT_MISS,Free Throw,0.9,Green #7 misses free throw 1 of 2.,https://www.youtube.com/watch?v=naXiSBMTons&t=5031s
+84:05,4,AWAY,Green,7,,FT_MAKE,Free Throw,0.9,Green #7 makes free throw 2 of 2.,https://www.youtube.com/watch?v=naXiSBMTons&t=5045s
+84:19,4,HOME,White,16,,2PT_MISS,Paint,0.9,White #16 misses a 2-point driving layup.,https://www.youtube.com/watch?v=naXiSBMTons&t=5059s
+84:22,4,AWAY,Green,UNKNOWN,,DREB,N/A,0.0,Green secures a defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=5062s
+84:28,4,AWAY,Green,7,,2PT_MAKE,Paint,0.9,Green #7 scores a 2-point fast break layup.,https://www.youtube.com/watch?v=naXiSBMTons&t=5068s
+84:50,4,HOME,White,2,,TOV,N/A,0.9,White #2 loses control of the ball for a turnover.,https://www.youtube.com/watch?v=naXiSBMTons&t=5090s
+84:51,4,HOME,White,2,,FOUL,N/A,0.9,White #2 commits a foul during a loose ball scramble.,https://www.youtube.com/watch?v=naXiSBMTons&t=5091s
+85:01,4,HOME,White,3,,SUB,N/A,0.9,White #3 enters the game as a substitution.,https://www.youtube.com/watch?v=naXiSBMTons&t=5101s
+85:11,4,AWAY,Green,UNKNOWN,,FT_MISS,Free Throw,0.0,Green misses a free throw.,https://www.youtube.com/watch?v=naXiSBMTons&t=5111s
+85:14,4,AWAY,Green,UNKNOWN,,OREB,N/A,0.0,Green grabs an offensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=5114s
+85:16,4,AWAY,Green,UNKNOWN,,TOV,N/A,0.0,Green turns the ball over under pressure.,https://www.youtube.com/watch?v=naXiSBMTons&t=5116s
+85:16,4,HOME,White,2,,STL,N/A,0.9,White #2 steals the ball.,https://www.youtube.com/watch?v=naXiSBMTons&t=5116s
+85:25,4,HOME,White,2,,2PT_MISS,Paint,0.9,White #2 misses a 2-point layup.,https://www.youtube.com/watch?v=naXiSBMTons&t=5125s
+85:27,4,AWAY,Green,UNKNOWN,,DREB,N/A,0.0,Green secures a defensive rebound.,https://www.youtube.com/watch?v=naXiSBMTons&t=5127s
+85:50,4,AWAY,Green,UNKNOWN,,TOV,N/A,0.0,Green loses possession for a turnover.,https://www.youtube.com/watch?v=naXiSBMTons&t=5150s
+85:51,4,HOME,White,3,,STL,N/A,0.9,White #3 collects a steal.,https://www.youtube.com/watch?v=naXiSBMTons&t=5151s
+85:55,4,AWAY,Green,UNKNOWN,,FOUL,N/A,0.0,Green commits a shooting foul on White #3.,https://www.youtube.com/watch?v=naXiSBMTons&t=5155s
+86:23,4,HOME,White,3,,FT_MAKE,Free Throw,1.0,White #3 makes the first free throw,https://www.youtube.com/watch?v=naXiSBMTons&t=5183s
+86:42,4,HOME,White,3,,FT_MAKE,Free Throw,1.0,White #3 makes the second free throw,https://www.youtube.com/watch?v=naXiSBMTons&t=5202s
+88:31,4,AWAY,Green,6,,3PT_MISS,Above-the-Break 3,0.9,Green #6 misses a three-point shot from the left wing,https://www.youtube.com/watch?v=naXiSBMTons&t=5311s
+88:34,4,AWAY,Green,UNKNOWN,,OREB,N/A,0.0,Green grabs an offensive rebound,https://www.youtube.com/watch?v=naXiSBMTons&t=5314s
+88:35,4,AWAY,Green,UNKNOWN,,2PT_MAKE,Paint,0.0,Green makes a putback layup in the paint,https://www.youtube.com/watch?v=naXiSBMTons&t=5315s
+90:01,4,HOME,White,3,,2PT_MISS,Paint,0.9,HOME #3 misses a driving floating jump shot in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=5401s
+90:03,4,AWAY,Green,UNKNOWN,,DREB,N/A,0.0,AWAY player secures a defensive rebound in the paint.,https://www.youtube.com/watch?v=naXiSBMTons&t=5403s

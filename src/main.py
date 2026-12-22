@@ -8,6 +8,7 @@ from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from botocore.exceptions import ClientError
 from pydantic import ValidationError
 
 from . import analyzer
@@ -309,8 +310,12 @@ def main():
         details = {}
         if isinstance(exc, ValidationError):
             details["fields"] = [e["loc"] for e in exc.errors(include_input=False)]
-        if hasattr(exc, "response") and isinstance(exc.response, dict):
+        if isinstance(exc, ClientError):
             details["aws_error"] = exc.response.get("Error", {}).get("Code")
+            details["aws_operation"] = exc.operation_name
+            details["aws_request_id"] = exc.response.get("ResponseMetadata", {}).get(
+                "RequestId"
+            )
         if isinstance(exc, analyzer.errors.APIError):
             details.update(gemini_failure(exc))
         if type(exc) is ValueError:
