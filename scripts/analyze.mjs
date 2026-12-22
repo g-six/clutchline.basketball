@@ -1,5 +1,6 @@
 import { taskLogs } from "./task-logs.mjs";
-import { publicVideoDuration } from "./duration.mjs";
+import { withVisibility } from "./visibility.mjs";
+import { videoMetadata } from "./duration.mjs";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -98,9 +99,12 @@ async function main() {
     AWAY_TEAM_NAME: values["away-team"]?.trim() || env.AWAY_TEAM_NAME || "Away",
     VIDEO_DURATION_SECONDS: values.duration ?? env.VIDEO_DURATION_SECONDS,
   };
+  let visibility;
   if (!values["dry-run"] || params.VIDEO_DURATION_SECONDS === undefined) {
     console.log("Checking YouTube video...");
-    const duration = await publicVideoDuration(id, required("YOUTUBE_API_KEY"));
+    const info = await videoMetadata(id, required("YOUTUBE_API_KEY"));
+    visibility = info.visibility;
+    const duration = info.duration;
     const total = Number(duration);
     const clock = [
       Math.floor(total / 3600),
@@ -109,7 +113,10 @@ async function main() {
     ]
       .map((n) => String(n).padStart(2, "0"))
       .join(":");
-    console.log("Video found · Visibility: Public · Duration:", clock);
+    console.log(
+      `Video found · Visibility: ${visibility === "public" ? "Public" : "Unlisted"} · Duration:`,
+      clock,
+    );
     if (Number(params.VIDEO_DURATION_SECONDS) > total)
       throw new Error("Requested duration exceeds the YouTube video length.");
     params.VIDEO_DURATION_SECONDS ??= duration;
@@ -153,70 +160,89 @@ async function main() {
         2,
       ),
     );
-  console.log("Analysis starts:", start);
-  console.log("Ready to launch Fargate");
-  const launch = ecs(
-    "run-task",
-    "--launch-type",
-    "FARGATE",
-    "--task-definition",
-    definition,
-    "--network-configuration",
-    JSON.stringify({ awsvpcConfiguration: network }),
-    "--overrides",
-    JSON.stringify(overrides),
-  );
-  const arn = launch.tasks?.[0]?.taskArn;
-  if (!arn) throw new Error(JSON.stringify(launch.failures ?? "Launch failed"));
-  console.log("Task", arn);
-  let last;
-  for (let attempt = 0; ; attempt++) {
-    const result = ecs("describe-tasks", "--tasks", arn);
-    const task = result.tasks?.[0];
-    if (!task && attempt >= 6)
-      throw new Error(JSON.stringify(result.failures ?? "Task unavailable"));
-    if (task && task.lastStatus !== last) {
-      last = task.lastStatus;
-      console.log(last);
-    }
-    if (last === "STOPPED") {
-      const worker = task.containers?.find((c) => c.name === "worker");
-      if (worker?.exitCode !== 0) {
-        if (env.ECS_LOG_GROUP) {
-          try {
-            taskLogs(arn);
-          } catch {
-            console.error(
-              "Could not read task logs. Check logs:GetLogEvents permission.",
+  required("ECS_CLUSTER");
+  if (
+    visibility === "unlisted" &&
+    !(env.YOUTUBE_CLIENT_ID && env.YOUTUBE_CLIENT_SECRET)
+  )
+    throw new Error(
+      "YouTube video is unlisted. Configure owner OAuth and run pnpm youtube:auth. Fargate task was not launched.",
+    );
+  return withVisibility(
+    { id, visibility, job, key: env.YOUTUBE_API_KEY },
+    async () => {
+      console.log("Analysis starts:", start);
+      console.log("Ready to launch Fargate");
+      const launch = ecs(
+        "run-task",
+        "--launch-type",
+        "FARGATE",
+        "--task-definition",
+        definition,
+        "--network-configuration",
+        JSON.stringify({ awsvpcConfiguration: network }),
+        "--overrides",
+        JSON.stringify(overrides),
+      );
+      const arn = launch.tasks?.[0]?.taskArn;
+      if (!arn)
+        throw new Error(JSON.stringify(launch.failures ?? "Launch failed"));
+      console.log("Task", arn);
+      let last;
+      for (let attempt = 0; ; attempt++) {
+        const result = ecs("describe-tasks", "--tasks", arn);
+        const task = result.tasks?.[0];
+        if (!task && attempt >= 6)
+          throw new Error(
+            JSON.stringify(result.failures ?? "Task unavailable"),
+          );
+        if (task && task.lastStatus !== last) {
+          last = task.lastStatus;
+          console.log(last);
+        }
+        if (last === "STOPPED") {
+          const worker = task.containers?.find((c) => c.name === "worker");
+          if (worker?.exitCode !== 0) {
+            if (env.ECS_LOG_GROUP) {
+              try {
+                taskLogs(arn);
+              } catch {
+                console.error(
+                  "Could not read task logs. Check logs:GetLogEvents permission.",
+                );
+              }
+            }
+            console.error("Retrieve logs with pnpm task:logs", arn);
+            const reason =
+              worker?.reason || task.stoppedReason || "Worker failed";
+            throw new Error(
+              `Worker exit code ${worker?.exitCode ?? "unavailable"} — ${reason}`,
             );
           }
+          break;
         }
-        console.error("Retrieve logs with pnpm task:logs", arn);
-        const reason = worker?.reason || task.stoppedReason || "Worker failed";
-        throw new Error(
-          `Worker exit code ${worker?.exitCode ?? "unavailable"} — ${reason}`,
-        );
+        await sleep(15000);
       }
-      break;
-    }
-    await sleep(15000);
-  }
-  const dir = "results/" + job;
-  mkdirSync(dir, { recursive: true });
-  for (const file of [
-    "events.csv",
-    "events.json",
-    "player_box_score.csv",
-    "team_box_score.csv",
-    "summary_report.md",
-    "job_manifest.json",
-  ]) {
-    aws("s3", "cp", prefix + file, dir + "/" + file, "--only-show-errors");
-  }
-  const manifest = JSON.parse(readFileSync(dir + "/job_manifest.json", "utf8"));
-  if (manifest.job_id !== job || manifest.status !== "success")
-    throw new Error("Unexpected manifest");
-  console.log("Results saved to", dir);
+      const dir = "results/" + job;
+      mkdirSync(dir, { recursive: true });
+      for (const file of [
+        "events.csv",
+        "events.json",
+        "player_box_score.csv",
+        "team_box_score.csv",
+        "summary_report.md",
+        "job_manifest.json",
+      ]) {
+        aws("s3", "cp", prefix + file, dir + "/" + file, "--only-show-errors");
+      }
+      const manifest = JSON.parse(
+        readFileSync(dir + "/job_manifest.json", "utf8"),
+      );
+      if (manifest.job_id !== job || manifest.status !== "success")
+        throw new Error("Unexpected manifest");
+      console.log("Results saved to", dir);
+    },
+  );
 }
 
 main().catch((error) => {

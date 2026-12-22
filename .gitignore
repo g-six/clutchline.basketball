@@ -6,3 +6,5 @@ results/
 node_modules/
 
 .env.aws*
+.youtube-*
+client_secret*.json

@@ -1,4 +1,4 @@
-import { publicVideoDuration } from "./duration.mjs";
+import { videoMetadata } from "./duration.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -111,17 +111,20 @@ test("YouTube metadata lookup converts ISO duration to seconds", async () => {
       },
     },
   };
-  assert.equal(await publicVideoDuration("abcdefghijk", "test", api), "3930");
+  assert.deepEqual(await videoMetadata("abcdefghijk", "test", api), {
+    visibility: "public",
+    duration: "3930",
+  });
   api.videos.list = async () => ({ data: { items: [] } });
   await assert.rejects(
-    publicVideoDuration("abcdefghijk", "test", api),
+    videoMetadata("abcdefghijk", "test", api),
     /not found or inaccessible/,
   );
   api.videos.list = async () => {
     throw new Error("sensitive");
   };
   await assert.rejects(
-    publicVideoDuration("abcdefghijk", "test", api),
+    videoMetadata("abcdefghijk", "test", api),
     (e) => !e.message.includes("sensitive"),
   );
 });

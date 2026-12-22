@@ -30,6 +30,21 @@ For an existing authenticated profile, select it and skip the SSO setup. Verify 
 
 Keep the region in `.env` consistent with your AWS profile. The deployer uses a temporary owner-only file for the AWS CLI and removes it after the write. ECS receives a secret ARN and injects the key when a task starts. The generated `.env.aws` contains no API keys. Keep your local `.env` private.
 
+### Temporary YouTube publication
+
+Public games keep their existing visibility. The launcher only changes videos that start unlisted. Private videos are excluded. Make sure you have permission to publish the footage. During the run anyone can watch or share the video and YouTube may notify subscribers. People who save the link can keep watching after the video becomes unlisted.
+
+For unlisted games, set up owner authorization once on the machine that will run `pnpm analyze`.
+
+1. In the Google Cloud project with YouTube Data API v3 enabled, configure [Google Auth Platform](https://console.cloud.google.com/auth/overview). Add the owning Google account as a test user if the app is in Testing. Enable the `https://www.googleapis.com/auth/youtube.force-ssl` scope under Data Access.
+2. Create a [Desktop app OAuth client](https://console.cloud.google.com/auth/clients). In your private `.env`, set `YOUTUBE_CLIENT_ID` and `YOUTUBE_CLIENT_SECRET` from that client. Keep `YOUTUBE_API_KEY` for the independent public visibility check.
+3. Run `pnpm youtube:auth` and open the printed URL on the same computer. Select the channel that owns the footage and grant access. The callback uses a temporary loopback port. The Google refresh token is saved in the Git-ignored file `.youtube-token.json` with owner-only permissions. Do not share it. A launcher with an existing refresh token can supply `YOUTUBE_REFRESH_TOKEN` instead. Repeat authorization if access expires or is revoked. Testing-mode tokens can expire after seven days.
+4. Run the usual analysis command. No AWS redeployment is needed. No YouTube OAuth credentials are included in the task overrides. Preview mode never writes to YouTube.
+
+Keep the launcher connected until it reports that the video is no longer public. It waits for Fargate to stop and for result retrieval before reverting visibility. It also attempts cleanup if publishing, launching, polling, processing or downloading fails. If monitoring is lost it prioritizes restoring privacy, which may interrupt Gemini input for a still-running task. The reusable AWS infrastructure remains in place.
+
+The local marker `.youtube-restore-VIDEO_ID.json` prevents another run for the same video in this checkout. Avoid concurrent runs across machines. If the launcher is killed or loses connectivity, a video can remain public. Check the job status, then run `pnpm youtube:restore VIDEO_ID` in the same checkout with the owning account, or set visibility to Unlisted immediately in YouTube Studio. The recovery command requires a pending marker. If you manually set the video to private, cleanup preserves that choice.
+
 ## 3. Deploy once and repeat after worker changes
 
 ```bash
@@ -65,7 +80,7 @@ echo "$JOB_ID"
 pnpm analyze "${game[@]}" --job-id "$JOB_ID"
 ```
 
-The live command checks public visibility and duration with Google's YouTube SDK before launching Fargate. If visibility is private, unlisted or unverifiable, no task starts. After launch the command polls every 15 seconds. The Python worker sends the URL and absolute clip offsets to Gemini. Analysis begins at 330 seconds and continues to the end. Set `--start-from 00:00` to include the entire game. Omit `--job-id` for a generated UUID. Save the printed job ID and task ARN.
+The live command checks public visibility and duration with Google's YouTube SDK before launching Fargate. Unlisted videos require owner authorization and confirmation of public visibility. If the video is private or unverifiable, no task starts. After launch the command polls every 15 seconds. The Python worker sends the URL and absolute clip offsets to Gemini. Analysis begins at 330 seconds and continues to the end. Set `--start-from 00:00` to include the entire game. Omit `--job-id` for a generated UUID. Save the printed job ID and task ARN.
 
 ## 5. Monitor, verify and recover
 

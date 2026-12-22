@@ -1,6 +1,6 @@
 import { youtube } from "@googleapis/youtube";
 
-export async function publicVideoDuration(id, key, api = youtube("v3")) {
+export async function videoMetadata(id, key, api = youtube("v3")) {
   let response;
   try {
     response = await api.videos.list(
@@ -20,7 +20,7 @@ export async function publicVideoDuration(id, key, api = youtube("v3")) {
       "YouTube video not found or inaccessible. Check the URL and make sure it is public. Fargate task was not launched.",
     );
   const visibility = video.status?.privacyStatus;
-  if (visibility !== "public") {
+  if (!["public", "unlisted"].includes(visibility)) {
     const reason = visibility
       ? `YouTube video is ${visibility}.`
       : "Could not verify YouTube video visibility.";
@@ -38,7 +38,8 @@ export async function publicVideoDuration(id, key, api = youtube("v3")) {
     const total = Math.ceil(
       days * 86400 + hours * 3600 + minutes * 60 + Number(seconds),
     );
-    if (Number.isSafeInteger(total) && total > 0) return String(total);
+    if (Number.isSafeInteger(total) && total > 0)
+      return { visibility, duration: String(total) };
   }
   throw new Error(
     "No usable YouTube duration. Check that the recording is available. Fargate task was not launched.",
