@@ -1,0 +1,14 @@
+{
+  "name": "basketball-worker",
+  "private": true,
+  "engines": {
+    "node": ">=22.9"
+  },
+  "scripts": {
+    "analyze": "node --env-file-if-exists=.env scripts/analyze.mjs",
+    "test": "node --test scripts/*.test.mjs"
+  },
+  "dependencies": {
+    "@googleapis/youtube": "42.0.0"
+  }
+}

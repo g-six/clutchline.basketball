@@ -1,0 +1,28 @@
+{
+  "family": "basketball-worker",
+  "requiresCompatibilities": ["FARGATE"],
+  "networkMode": "awsvpc",
+  "cpu": "512",
+  "memory": "1024",
+  "runtimePlatform": {"cpuArchitecture": "X86_64", "operatingSystemFamily": "LINUX"},
+  "executionRoleArn": "arn:aws:iam::123456789012:role/basketballExecutionRole",
+  "taskRoleArn": "arn:aws:iam::123456789012:role/basketballTaskRole",
+  "containerDefinitions": [{
+    "name": "worker",
+    "image": "123456789012.dkr.ecr.us-east-1.amazonaws.com/basketball-worker:1",
+    "essential": true,
+    "stopTimeout": 120,
+    "secrets": [{
+      "name": "GEMINI_API_KEY",
+      "valueFrom": "arn:aws:secretsmanager:us-east-1:123456789012:secret:gemini-api-key-AbCdEf"
+    }],
+    "logConfiguration": {
+      "logDriver": "awslogs",
+      "options": {
+        "awslogs-group": "/ecs/basketball-worker",
+        "awslogs-region": "us-east-1",
+        "awslogs-stream-prefix": "worker"
+      }
+    }
+  }]
+}

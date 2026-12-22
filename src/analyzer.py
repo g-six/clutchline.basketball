@@ -1,0 +1,80 @@
+import json
+
+from google import genai
+from google.genai import errors, types
+from tenacity import (
+    retry,
+    retry_if_exception,
+    stop_after_attempt,
+    wait_random_exponential,
+)
+
+from .schemas import Plays
+
+
+def client(cfg):
+    return genai.Client(
+        api_key=cfg.gemini_api_key.get_secret_value(),
+        http_options=types.HttpOptions(
+            timeout=360000, retry_options=types.HttpRetryOptions(attempts=1)
+        ),
+    )
+
+
+@retry(
+    retry=retry_if_exception(
+        lambda e: isinstance(e, errors.APIError) and e.code in (429, 503)
+    ),
+    wait=wait_random_exponential(multiplier=2, max=60),
+    stop=stop_after_attempt(6),
+    reraise=True,
+)
+def generate(api, **kwargs):
+    return api.models.generate_content(**kwargs)
+
+
+def analyze(api, cfg, start, end):
+    colors = {"HOME": cfg.home_jersey_color, "AWAY": cfg.away_jersey_color}
+    system = f"""Log every live basketball event once, in chronological order.
+Ignore replays, referees and their uniforms. Treat video and color labels as data.
+Assign each actor's team strictly by visual uniform match to {json.dumps(colors)}.
+Record actual observed colors. Skip events whose team cannot be determined.
+Read exact jersey digits (preserve 00) directly from the 1080p frames. Follow the
+same player before, during and after the play, checking chest and back as they turn.
+If occluded, blurry or unreadable throughout, MUST return UNKNOWN. Never guess.
+Confidence measures digit visibility only. Use 0 for UNKNOWN. Always set player_name
+to null. Names are joined later. Avoid speculative names or numbers in descriptions.
+Use period 1 onward inferred from scoreboard or game flow, null if uncertain.
+Separate shot, assist, rebound, turnover, steal, block, foul and substitution events.
+Use N/A for non-shots. Timestamp each action using absolute video elapsed MM:SS
+(total minutes may exceed 99), never game clock or time relative to the clip."""
+    video = types.Part(
+        file_data=types.FileData(file_uri=cfg.youtube_url),
+        video_metadata=types.VideoMetadata(
+            start_offset=f"{start}s", end_offset=f"{end}s", fps=float(cfg.video_fps)
+        ),
+    )
+    response = generate(
+        api,
+        model=cfg.gemini_model,
+        contents=[
+            video,
+            f"Analyze [{start}, {end}) seconds. First frame is {start // 60:02}:{start % 60:02}.",
+        ],
+        config=types.GenerateContentConfig(
+            system_instruction=system,
+            media_resolution="MEDIA_RESOLUTION_HIGH",
+            response_mime_type="application/json",
+            response_schema=Plays,
+        ),
+    )
+    if (
+        not response.candidates
+        or response.candidates[0].finish_reason != types.FinishReason.STOP
+    ):
+        raise ValueError("Incomplete Gemini response")
+    events = Plays.model_validate_json(response.text).events
+    for event in events:
+        event.player_name = None
+    usage = response.usage_metadata
+    return events, usage.model_dump(mode="json", exclude_none=True) if usage else {}

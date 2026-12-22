@@ -1,0 +1,168 @@
+import json
+import signal
+import unittest
+from unittest.mock import Mock, patch
+from uuid import uuid4
+
+import httpx2 as httpx
+from pydantic import ValidationError
+from tenacity import wait_none
+
+from src import analyzer
+from src.aggregator import scores
+from src.config import Config
+from src.main import Shutdown, Stopped, run
+from src.schemas import Event, Roster
+
+
+def event(seconds, number="UNKNOWN", kind="2PT_MAKE", team="HOME"):
+    return Event(
+        timestamp=f"{seconds // 60:02}:{seconds % 60:02}",
+        period=None,
+        team=team,
+        jersey_number=number,
+        player_name=None,
+        jersey_color_observed="white",
+        event_type=kind,
+        shot_zone="Paint",
+        number_visibility_confidence=0.0 if number == "UNKNOWN" else 0.9,
+        description="Basket",
+    )
+
+
+class Worker(unittest.TestCase):
+    def setUp(self):
+        self.cfg = Config(
+            youtube_url="https://www.youtube.com/watch?v=abcdefghijk",
+            video_duration_seconds=585,
+            job_id=str(uuid4()),
+            s3_bucket="bucket",
+            home_jersey_color="white",
+            away_jersey_color="green",
+            gemini_api_key="test",
+        )
+        self.store = Mock(prefix="jobs/test/")
+        self.files = {}
+        self.store.read.side_effect = lambda key, optional=False: self.files.get(key)
+        self.store.checkpoint.side_effect = lambda name, state: self.files.update(
+            {"jobs/test/checkpoints/" + name: state}
+        )
+        self.store.put.side_effect = lambda key, data, mime: self.files.update(
+            {key: data}
+        )
+
+    def test_validation(self):
+        self.assertEqual(list(self.cfg.windows()), [(0, 300), (285, 585)])
+        for args in ({"job_id": "../"}, {"overlap_seconds": 300}, {"video_fps": 0}):
+            with self.assertRaises(ValidationError):
+                Config(**(self.cfg.model_dump() | args))
+        with self.assertRaises(ValidationError):
+            event(0, "7?")
+
+    @patch("src.analyzer.client")
+    @patch("src.analyzer.analyze", return_value=([event(355)], {}))
+    def test_start_from(self, analyze, client):
+        params = self.cfg.model_dump(exclude={"start_from_seconds"})
+        for invalid in (-1, 585, 586):
+            with self.assertRaises(ValidationError):
+                Config(**params, start_from_seconds=invalid)
+        cfg = Config(**params, start_from_seconds=75)
+        self.assertEqual(list(cfg.windows()), [(75, 375), (360, 585)])
+        cfg = Config(**params, start_from_seconds=350)
+        run(cfg, self.store, Shutdown())
+        self.assertEqual(analyze.call_args.args[-2:], (350, 585))
+        play = json.loads(self.files["output/events.json"])[0]
+        self.assertEqual(play["timestamp"], "05:55")
+        self.assertTrue(play["youtube_link"].endswith("&t=355s"))
+
+    def test_scores(self):
+        players, (home, away) = scores(
+            [
+                event(1, "00", "3PT_MAKE"),
+                event(2),
+                event(3, "00", "FT_MISS"),
+                event(4, "00", "OREB"),
+                event(5, "00", "DREB", "AWAY"),
+            ],
+            self.cfg,
+            Roster(HOME={"00": "A"}),
+        )
+        self.assertEqual(players[0]["player_name"], "A")
+        self.assertEqual(
+            (home["PTS"], home["eFG%"], home["OREB%"], away["REB"]), (5, 125, 50, 1)
+        )
+        self.assertEqual(len(players), 4)
+
+    @patch("src.analyzer.client")
+    @patch("src.analyzer.analyze")
+    def test_stop_and_resume(self, analyze, client):
+        stop = Shutdown()
+
+        def simulate(api, cfg, start, end):
+            if start:
+                stop.handle(signal.SIGTERM, None)
+            return [event(288), event(293)], {"total_token_count": 42}
+
+        analyze.side_effect = simulate
+        with self.assertRaises(Stopped):
+            run(self.cfg, self.store, stop)
+        self.assertEqual(
+            self.files["jobs/test/checkpoints/last_interruption.json"][
+                "chunks_processed"
+            ],
+            1,
+        )
+        analyze.side_effect = None
+        analyze.return_value = ([event(289, "00"), event(301, "4")], {})
+        run(self.cfg, self.store, Shutdown())
+        self.assertEqual(analyze.call_count, 3)
+        events = json.loads(self.files["output/events.json"])
+        self.assertEqual([e["jersey_number"] for e in events], ["00", "UNKNOWN", "4"])
+        self.assertTrue(events[0]["youtube_link"].endswith("&t=289s"))
+        self.assertEqual(len([k for k in self.files if k.startswith("output/")]), 6)
+        run(self.cfg, self.store, Shutdown())
+        self.assertEqual(analyze.call_count, 3)
+
+    def test_sdk_request(self):
+        requests = []
+
+        def respond(req):
+            requests.append(json.loads(req.content))
+            if len(requests) < 3:
+                code = 429 if len(requests) == 1 else 503
+                return httpx.Response(
+                    code, json={"error": {"code": code, "message": "retry"}}
+                )
+            return httpx.Response(
+                200,
+                json={
+                    "candidates": [
+                        {
+                            "finishReason": "STOP",
+                            "content": {
+                                "role": "model",
+                                "parts": [{"text": '{"events":[]}'}],
+                            },
+                        }
+                    ],
+                    "usageMetadata": {"totalTokenCount": 10},
+                },
+            )
+
+        with (
+            patch.object(analyzer.generate.retry, "wait", wait_none()),
+            patch.object(httpx.HTTPTransport, "handle_request", side_effect=respond),
+            analyzer.client(self.cfg) as api,
+        ):
+            events, usage = analyzer.analyze(api, self.cfg, 285, 585)
+        self.assertEqual(events, [])
+        self.assertEqual(usage["total_token_count"], 10)
+        self.assertEqual(len(requests), 3)
+        request = requests[-1]
+        self.assertEqual(
+            request["generationConfig"]["mediaResolution"], "MEDIA_RESOLUTION_HIGH"
+        )
+        self.assertEqual(
+            request["contents"][0]["parts"][0]["videoMetadata"],
+            {"start_offset": "285s", "end_offset": "585s", "fps": 2.0},
+        )

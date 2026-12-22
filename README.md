@@ -1,0 +1,100 @@
+# Basketball game worker
+
+One ECS RunTask invocation processes one public YouTube basketball game. The container runs `python -m src.main`, writes JSON logs to stdout, uploads the results and exits. No listening port or persistent service is needed.
+
+## Run a game with pnpm
+
+After deploying the task once (see below), install Node.js 22.9+, pnpm, AWS CLI v2 and run `pnpm install` on the launching machine. Configure AWS credentials with ecs:RunTask, ecs:DescribeTasks, iam:PassRole for both task roles and s3:GetObject for outputs. Copy `.env.example` to `.env` and replace the example AWS values. Use comma-separated subnet and security group IDs. Keep the Gemini key in Secrets Manager.
+
+```sh
+pnpm analyze "https://www.youtube.com/watch?v=abcdefghijk" \
+  --start-from "05:30" \
+  --home-team "West High" --home-color "White with red trim" \
+  --away-team "North Prep" --away-color "Navy blue"
+```
+
+Use `--start-from MM:SS` to skip pregame footage. The default is `00:00`. Minutes can exceed 99. Supply the full video length for `--duration`. Event times and links stay relative to the original video. The launcher passes the offset as `START_FROM_SECONDS` to ECS. Deploy the updated worker image before using the flag. Choose a new job ID when changing the start time.
+
+Replace the sample link with the public game URL. Flags override environment settings. To run with only the URL, save both colors in `.env` and optionally set HOME_TEAM_NAME and AWAY_TEAM_NAME. Otherwise the names default to Home and Away. Remove sample colors if they vary each game.
+
+For automatic duration, [enable YouTube Data API v3](https://console.cloud.google.com/apis/library/youtube.googleapis.com) and [create an API key](https://console.cloud.google.com/apis/credentials) in the same project and put a key restricted to that API in `YOUTUBE_API_KEY` in the launcher's local `.env`. The official `@googleapis/youtube` SDK requests only video metadata. The worker uses `google-genai` with the public URL for analysis. Neither process downloads a local video file. Pass `--duration 5400` to skip the metadata request and omit the YouTube key.
+
+The launcher generates a job ID, launches one Fargate task, polls every 15 seconds and downloads all six files to `results/<job-id>/`. To resume a stopped job, pass `--job-id game-001` with the original ID and matching inputs. Interrupting the launcher leaves the ECS task running.
+
+Add `--dry-run --duration 5400` to inspect overrides without contacting AWS or YouTube. Run `pnpm test` for an offline launcher test on Linux or macOS.
+
+## Verify locally
+
+```sh
+docker build --platform linux/amd64 -t basketball-worker:1 .
+docker run --rm --network none -v "$PWD/tests:/app/tests:ro" \
+  --entrypoint python basketball-worker:1 -m unittest discover -s tests
+```
+
+The offline tests simulate Gemini and S3. On networks with a private CA, add `--secret id=pip_ca,src=/path/to/ca-bundle.pem` to the build. For a live local run, use Python 3.11 in a virtual environment, run `pip install -r requirements.txt`, configure AWS credentials and the environment below, then run `python -m src.main`. Live calls incur charges.
+
+## Deploy to Fargate
+
+1. Create an S3 bucket, an ECR repository named `basketball-worker`, a CloudWatch log group named `/ecs/basketball-worker`, and a Secrets Manager secret containing the raw Gemini API key. Use a model and account that support public YouTube input.
+2. Give the ECS execution role ECR pull and CloudWatch log permissions plus `secretsmanager:GetSecretValue` for this secret. Give the task role `s3:GetObject` for checkpoints and any roster, `s3:PutObject` for checkpoints and outputs, and `s3:ListBucket` on the bucket so a missing checkpoint returns 404. Grant relevant KMS permissions for customer-managed keys. Both roles must trust `ecs-tasks.amazonaws.com`.
+3. Update the account, region, role ARNs, image URI and full secret ARN in `deploy/ecs-task-definition.json`. Use a private subnet with NAT and outbound HTTPS to Google and AWS. Replace the sample identifiers, URL, duration and bucket below.
+
+```sh
+export AWS_DEFAULT_REGION=us-east-1
+REGISTRY="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com"
+aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
+docker tag basketball-worker:1 "$REGISTRY/basketball-worker:1"
+docker push "$REGISTRY/basketball-worker:1"
+aws ecs register-task-definition --cli-input-json file://deploy/ecs-task-definition.json
+
+aws ecs run-task --cluster basketball --launch-type FARGATE --count 1 \
+  --task-definition basketball-worker \
+  --network-configuration 'awsvpcConfiguration={subnets=[subnet-0123456789abcdef0],securityGroups=[sg-0123456789abcdef0],assignPublicIp=DISABLED}' \
+  --overrides '{"containerOverrides":[{"name":"worker","environment":[
+    {"name":"YOUTUBE_URL","value":"https://www.youtube.com/watch?v=VIDEO_ID"},
+    {"name":"VIDEO_DURATION_SECONDS","value":"5400"},
+    {"name":"JOB_ID","value":"game-001"},
+    {"name":"S3_BUCKET","value":"example-game-stats"},
+    {"name":"HOME_JERSEY_COLOR","value":"White with red trim"},
+    {"name":"AWAY_JERSEY_COLOR","value":"Navy blue"}
+  ]}]}'
+```
+
+Check the RunTask response for failures. Use the returned task ARN with `aws ecs describe-tasks --cluster basketball --tasks TASK_ARN` to inspect the stopped container's exit code. Success is 0. Failure or interruption is 1. RunTask itself does not resubmit failed jobs.
+
+## Configuration
+
+All six overrides shown above are required. Also supply `GEMINI_API_KEY` through the task secret. Use an untrimmed public HTTPS YouTube URL and the full length in whole seconds. Choose a unique JOB_ID of up to 128 letters, digits, underscores, periods or hyphens, with no leading period.
+
+| Optional variable | Default | Meaning |
+|---|---|---|
+| HOME_TEAM_NAME | Home | Display name |
+| AWAY_TEAM_NAME | Away | Display name |
+| ROSTER_S3_KEY | unset | JSON object key in the same bucket |
+| GEMINI_MODEL | gemini-2.5-pro | May be set to gemini-2.5-flash |
+| CHUNK_SECONDS | 300 | Positive integer |
+| OVERLAP_SECONDS | 15 | Integer from zero to one less than chunk length |
+| VIDEO_FPS | 2.0 | Frames per second, greater than 0 and at most 24 |
+
+Example roster at `jobs/game-001/roster.json`
+
+```json
+{"HOME":{"00":"Alex Smith","7":"Sam Lee"},"AWAY":{"23":"Jordan Chen"}}
+```
+
+Names are joined locally by team and exact digits. Missing entries and UNKNOWN produce null names. Omit the key entirely when no roster exists. A configured but unreadable roster fails the job.
+
+## Recovery and results
+
+Each validated clip is saved under `s3://$S3_BUCKET/jobs/$JOB_ID/checkpoints/chunk_{index}.json`, starting at zero. Retry with the same job ID and analysis inputs. Mismatched checkpoints fail validation. Use a new ID for changed footage or analysis settings and avoid concurrent tasks for one ID. SIGTERM interrupts analysis and records progress in `checkpoints/last_interruption.json` when possible. An in-flight call may be billed again if its checkpoint never reached S3. The interruption file is historical.
+
+The worker stages files in `/tmp/$JOB_ID/` and uploads to `s3://$S3_BUCKET/jobs/$JOB_ID/output/`.
+
+- `events.json` and `events.csv` include absolute timestamps and YouTube links. Import jersey numbers as text to preserve leading zeros.
+- `player_box_score.csv` sorts players by points and includes both UNKNOWN rows. `team_box_score.csv` includes every attributed and unattributed event.
+- `summary_report.md` lists each team's scoring leaders, shooting splits and the game's unattributed event rate.
+- `job_manifest.json` uploads last. It records successful analysis time before export, video duration, chunk counts and aggregate token counts including reused chunks. Per-call usage is in each checkpoint.
+
+Only events inside the shared window are paired across clips. The closest same-team, same-type observations within ten seconds match one-to-one. A readable number wins, then higher visibility confidence. Fast repeated plays can still be ambiguous. High media resolution requests more detail but cannot guarantee readable jerseys or correct scoring. Review timestamps against the video.
+
+Percentages use a 0–100 scale. Undefined ratios are blank. eFG% uses (FGM + 0.5 × 3PM) / FGA, TS% uses PTS / (2 × (FGA + 0.44 × FTA)), AST/TOV divides assists by turnovers, and OREB% uses OREB / (OREB + opponent DREB). Pace estimates possessions per team over the supplied game by averaging FGA + 0.44 × FTA − OREB + TOV across teams. It assumes a full game because elapsed video time includes stoppages.
