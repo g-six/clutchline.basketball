@@ -22,6 +22,7 @@
     "hybrid:run": "node --env-file-if-exists=.env scripts/hybrid.mjs run",
     "hybrid:benchmark": "python3 -m hybrid.benchmark",
     "test": "node --test scripts/*.test.mjs",
+    "gpu:regions": "node scripts/gpu-regions.mjs",
     "deploy:aws": "pnpm test && node --env-file-if-exists=.env scripts/deploy.mjs"
   },
   "dependencies": {

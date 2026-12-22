@@ -81,6 +81,10 @@ put-secret-value)
   [ "$(cat "$path")" = test-private-key ] || exit 13
   printf '%s' "$path" > key-path
   ;;
+describe-instance-type-offerings)
+  if [ -f unavailable ]; then echo '[]'
+  else echo '[["g6.xlarge","us-east-1c"]]'
+  fi ;;
 get-caller-identity) echo 123456789012 ;;
 describe-secret|deploy) echo ok ;;
 describe-stacks) echo '${JSON.stringify(data)}' ;;
@@ -181,10 +185,29 @@ esac`,
   assert.throws(deploy, /Set exactly one/);
   rmSync(cwd + "/fail");
   direct.ENABLE_QWEN_SPOT = "true";
+  writeFileSync(cwd + "/commands", "");
+  writeFileSync(cwd + "/unavailable", "");
+  assert.throws(deploy, /No matching Qwen GPU/);
+  assert.doesNotMatch(readFileSync(cwd + "/commands", "utf8"), /cloudformation deploy/);
+  rmSync(cwd + "/unavailable");
   deploy();
   const gpu = JSON.parse(readFileSync(cwd + "/task.json", "utf8")).containerDefinitions[0];
   assert.deepEqual(gpu.secrets, []);
   assert.ok(gpu.environment.some(e => e.name === "GPU_DEFINITION" && e.value === "gpu:1"));
-  assert.match(readFileSync(cwd + "/commands", "utf8"), /GpuTag=worker-/);
+  assert.match(readFileSync(cwd + "/commands", "utf8"), /GpuTag=worker-.*GpuType=g6.xlarge GpuZone=us-east-1c/);
   assert.match(readFileSync(cwd + "/archive", "utf8"), /deploy\/Gpu.Dockerfile/);
+});
+
+test("Oregon GPU selection excludes Local Zones and unsupported devices", async () => {
+  const { offerings } = await import("./gpu-regions.mjs");
+  const choices = offerings("us-west-2", () => JSON.stringify([
+    ["g6.xlarge", "us-west-2b"],
+    ["g4dn.xlarge", "us-west-2a"],
+    ["g5.xlarge", "us-west-2-lax-1a"],
+    ["g5.xlarge", "us-west-2c"],
+  ]));
+  assert.deepEqual(choices, [
+    { type: "g5.xlarge", zone: "us-west-2c" },
+    { type: "g6.xlarge", zone: "us-west-2b" },
+  ]);
 });

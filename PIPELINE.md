@@ -11,7 +11,7 @@ pnpm install --frozen-lockfile
 tar --version
 aws --version
 export AWS_PROFILE=clutchline
-export AWS_DEFAULT_REGION=us-east-1
+export AWS_DEFAULT_REGION=us-west-2
 aws configure sso --profile "$AWS_PROFILE"  # once for an IAM Identity Center profile
 aws sso login --profile "$AWS_PROFILE"
 aws sts get-caller-identity
@@ -61,6 +61,21 @@ The stack creates a dedicated VPC, one public subnet, an internet gateway and a 
 
 For later runs, the launcher identity needs ecs:RunTask, ecs:DescribeTasks, iam:PassRole on the two roles and s3:GetObject for the eight outputs. Monitoring additionally needs CloudWatch Logs read access. On a second workstation, copy the generated `.env.aws` securely and configure local credentials and `.env`.
 
+## Moving from Singapore to Oregon
+
+Use a fresh regional deployment. Keep the Singapore stack online until you verify the Oregon results and have a plan for existing public links. The read-only check below requires EC2 offering lookup and `servicequotas:GetServiceQuota`. Confirm four unused G/VT Spot vCPUs in the selected region and verify the AWS account.
+
+```bash
+aws sts get-caller-identity
+pnpm gpu:regions us-west-2
+if [ -f .env.aws ]; then cp -n .env.aws .env.aws.ap-southeast-1; fi
+export AWS_REGION=us-west-2 AWS_DEFAULT_REGION=us-west-2
+```
+
+Set `AWS_DEFAULT_REGION=us-west-2` in `.env` and remove any conflicting `AWS_REGION`. Enable Qwen as below and run `pnpm run deploy:aws`. If using `GEMINI_SECRET_ARN`, replace it with an Oregon ARN or use `GEMINI_API_KEY`. A Qwen-only deployment can omit both. Wait for the new `.env.aws` before launching. A successful deployment replaces that file with Oregon settings.
+
+The new stack has separate S3 buckets, CloudFront domain, ECR images, secrets and logs. No Singapore data is copied. Use a new job ID. Existing checkpoints are region and bucket specific. For rollback restore the saved launcher file and Singapore region settings. Before retiring Singapore, verify the target account, explicitly use `--region ap-southeast-1` for the old stack and review section 6. Public links to the old distribution stop working when you remove it.
+
 ## Qwen on EC2 GPU Spot
 
 This optional MP4 path uses AWS Batch. Gemini stays the default for existing commands. For a Qwen-only run, skip the Gemini setup in section 2. Set these values in your private `.env` before deploying.
@@ -78,7 +93,7 @@ PUBLISH_SITE=false
 
 Replace the example URL and team assignments. You can also use `--video-file game.mp4`. Set `PUBLISH_SITE=true` to publish stats and eligible replay links publicly. To add timestamped replays, set `YOUTUBE_API_KEY` and pass `--youtube-replay "https://youtu.be/VIDEO_ID"` for the matching full-length recording. This leaves visibility unchanged and requires no owner OAuth.
 
-Check your region's **All G and VT Spot Instance Requests** quota for at least four vCPUs. The stack uses the existing subnet's availability zone, so check that it offers g5.xlarge or g6.xlarge. Capacity is variable. The deploying identity needs permissions to manage Batch compute environments, job queues and job definitions, EC2 launch templates, IAM instance profiles and service-linked roles for Batch and EC2 Spot. Keep the flag enabled across deployments. Wait for active jobs to finish before updating the stack.
+Check your region's **All G and VT Spot Instance Requests** quota for at least four vCPUs. Deployment uses `ec2:DescribeInstanceTypeOfferings` to choose a single available type in preference order g5.xlarge, g6.xlarge, g6e.xlarge. A dedicated public GPU subnet is placed in a matching standard availability zone. Use `GPU_INSTANCE_TYPE` or `GPU_ZONE` in .env to narrow the selection. An offering does not guarantee immediate Spot capacity or Batch acceptance. The deploying identity needs permissions to manage Batch compute environments, job queues and job definitions, EC2 launch templates, IAM instance profiles and service-linked roles for Batch and EC2 Spot. Keep the flag enabled across deployments. Wait for active jobs to finish before updating the stack.
 
 ```bash
 pnpm run deploy:aws

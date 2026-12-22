@@ -1,6 +1,13 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: Clutchline single-game Fargate worker infrastructure
 Parameters:
+  GpuType:
+    Type: String
+    AllowedValues: [g5.xlarge, g6.xlarge, g6e.xlarge]
+    Default: g5.xlarge
+  GpuZone:
+    Type: String
+    Default: ''
   GpuTag:
     Type: String
     Default: ''
@@ -378,10 +385,24 @@ Resources:
               VolumeSize: 100
               Encrypted: true
               DeleteOnTermination: true
+  GpuSubnet:
+    Condition: EnableGpu
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Network
+      AvailabilityZone: !Ref GpuZone
+      CidrBlock: 10.72.2.0/24
+      MapPublicIpOnLaunch: true
+  GpuRoute:
+    Condition: EnableGpu
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref GpuSubnet
+      RouteTableId: !Ref Routes
   GpuPool:
     Condition: EnableGpu
     Type: AWS::Batch::ComputeEnvironment
-    DependsOn: [Association, InternetRoute]
+    DependsOn: [GpuRoute, InternetRoute]
     Properties:
       Type: MANAGED
       ComputeResources:
@@ -389,9 +410,9 @@ Resources:
         AllocationStrategy: SPOT_CAPACITY_OPTIMIZED
         MinvCpus: 0
         MaxvCpus: 4
-        InstanceTypes: [g5.xlarge, g6.xlarge]
+        InstanceTypes: [!Ref GpuType]
         InstanceRole: !GetAtt GpuProfile.Arn
-        Subnets: [!Ref Subnet]
+        Subnets: [!Ref GpuSubnet]
         SecurityGroupIds: [!Ref WorkerSecurityGroup]
         Ec2Configuration:
           - ImageType: ECS_AL2023_NVIDIA

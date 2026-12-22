@@ -1,3 +1,4 @@
+import { offerings } from "./gpu-regions.mjs";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -155,6 +156,18 @@ async function deploy() {
     );
   }
   console.log("Deploying", stack, "in", account, region);
+  const parameters = [];
+  if (gpu) {
+    const choices = offerings(region, aws);
+    const selected = choices.find(({type, zone}) =>
+      (!env.GPU_INSTANCE_TYPE || env.GPU_INSTANCE_TYPE === type) &&
+      (!env.GPU_ZONE || env.GPU_ZONE === zone));
+    if (!selected) throw new Error(
+      `No matching Qwen GPU in ${region}. Check GPU_INSTANCE_TYPE and GPU_ZONE with pnpm gpu:regions ${region}.`,
+    );
+    console.log("GPU Spot", selected.type, selected.zone);
+    parameters.push("GpuType=" + selected.type, "GpuZone=" + selected.zone);
+  }
   console.log("Applying CloudFormation stack...");
   console.log(
     aws(
@@ -169,6 +182,7 @@ async function deploy() {
       "--parameter-overrides",
       "GeminiSecretArn=" + secret,
       "GpuTag=" + (gpu ? tag : ""),
+      ...parameters,
       "--no-fail-on-empty-changeset",
     ),
   );
