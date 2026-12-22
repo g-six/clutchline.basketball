@@ -51,6 +51,8 @@ class Entrypoint(unittest.TestCase):
             self.assertEqual(main(), 0)
             uploads = [call.kwargs for call in s3.put_object.call_args_list]
             self.assertEqual(len(uploads), 9)
+            for upload in uploads:
+                self.assertEqual(upload["Tagging"], "clutchline=job-artifact")
             self.assertEqual(
                 uploads[0]["Key"], "jobs/test-empty/checkpoints/chunk_0.json"
             )

@@ -274,3 +274,35 @@ test("a manual duration cannot bypass the visibility check or launch AWS", (t) =
   }
   assert.ok(!readdirSync(cwd).includes("aws-called"));
 });
+
+test("follow streams the selected task until completion without launching ECS", (t) => {
+  const cwd = mkdtempSync(tmpdir() + "/follow-");
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const id = "a".repeat(32);
+  const page = JSON.stringify({
+    events: [{ message: '{"message":"complete"}' }],
+    nextForwardToken: "f/1",
+  });
+  writeFileSync(
+    cwd + "/aws",
+    `#!/bin/sh
+echo "$@" > args
+echo '${page}'`,
+    { mode: 0o755 },
+  );
+  const output = execFileSync(
+    process.execPath,
+    [resolve("scripts/task-logs.mjs"), id, "--follow"],
+    {
+      cwd,
+      env: { PATH: cwd + ":" + process.env.PATH, ECS_LOG_GROUP: "demo" },
+      encoding: "utf8",
+      timeout: 10000,
+    },
+  );
+  assert.match(output, /complete/);
+  const args = readFileSync(cwd + "/args", "utf8");
+  assert.ok(args.includes("logs get-log-events"));
+  assert.ok(args.includes("--log-stream-name worker/worker/" + id));
+  assert.ok(args.includes("--start-from-head"));
+});

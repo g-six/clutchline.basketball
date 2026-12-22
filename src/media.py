@@ -17,6 +17,8 @@ from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 
+from .progress import Transfer, log
+
 MIB = 1024**2
 
 
@@ -58,14 +60,16 @@ def download(url, path, limit, stop):
                     continue
                 if response.status != 200:
                     raise ValueError(f"MP4 download returned HTTP {response.status}")
-                if int(response.headers.get("Content-Length", 0)) > limit:
+                size = int(response.headers.get("Content-Length", 0))
+                if size > limit:
                     raise ValueError("MP4 exceeds the configured size limit")
+                progress = Transfer(stop, size)
                 with path.open("wb") as f:
                     for block in response.stream(MIB, decode_content=False):
-                        stop.check()
                         if f.tell() + len(block) > limit:
                             raise ValueError("MP4 exceeds the configured size limit")
                         f.write(block)
+                        progress(len(block))
                 return
             finally:
                 response.close()
@@ -169,21 +173,23 @@ def prepare(cfg, store, path, stop):
     else:
         key = root + "source.mp4"
         try:
-            if (
-                store.client.head_object(Bucket=store.bucket, Key=key)["ContentLength"]
-                > limit
-            ):
+            size = store.client.head_object(Bucket=store.bucket, Key=key)[
+                "ContentLength"
+            ]
+            if size > limit:
                 raise ValueError("Insufficient disk or oversized input")
             store.client.download_file(
-                store.bucket, key, str(path), Callback=lambda size: stop.check()
+                store.bucket, key, str(path), Callback=Transfer(stop, size)
             )
         finally:
             remove("source.mp4")
     stop.check()
+    log("probing_mp4", size=path.stat().st_size)
     total = probe(path)
     end = cfg.video_duration_seconds or total
     if not cfg.start_from_seconds < end <= total:
         raise ValueError("Analysis range is outside the video")
+    log("checking_mp4", duration=total)
     with path.open("rb") as source:
         digest = hashlib.file_digest(source, "sha256").hexdigest()
     meta = {
@@ -234,6 +240,7 @@ def prepare(cfg, store, path, stop):
             raise ValueError("Use a new job ID for an MP4")
         if req["upload"]:
             meta.update(title=req["title"], requested_privacy=req["privacy"])
+            log("youtube_upload")
             meta.update(youtube_upload(path, req, stop))
         store.checkpoint("media.json", meta)
     return (
@@ -300,10 +307,13 @@ def clip(path, out, start, end):
 @contextmanager
 def gemini_clip(api, path, start, end, stop):
     out = path.with_name("clip.mp4")
+    log("encoding_clip")
     clip(path, out, start, end)
     stop.check()
+    log("gemini_upload", size=out.stat().st_size)
     uploaded = api.files.upload(file=out, config={"mime_type": "video/mp4"})
     try:
+        log("gemini_processing")
         deadline = time.monotonic() + 600
         while uploaded.state == "PROCESSING" and time.monotonic() < deadline:
             stop.check()

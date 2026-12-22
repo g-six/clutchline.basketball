@@ -40,7 +40,7 @@ The offline tests simulate Gemini and S3. On networks with a private CA, add `--
 ## Manual alternative for existing infrastructure
 
 1. Create an S3 bucket, an ECR repository named `basketball-worker`, a CloudWatch log group named `/ecs/basketball-worker`, and a Secrets Manager secret containing the raw Gemini API key. Use a model and account that support public YouTube input.
-2. Give the ECS execution role ECR pull and CloudWatch log permissions plus `secretsmanager:GetSecretValue` for this secret. Give the task role `s3:GetObject` for checkpoints and any roster, `s3:PutObject` for checkpoints and outputs, and `s3:ListBucket` on the bucket so a missing checkpoint returns 404. Grant relevant KMS permissions for customer-managed keys. Both roles must trust `ecs-tasks.amazonaws.com`.
+2. Give the ECS execution role ECR pull and CloudWatch log permissions plus `secretsmanager:GetSecretValue` for this secret. Give the task role `s3:GetObject` for checkpoints and any roster, `s3:PutObject` and `s3:PutObjectTagging` for checkpoints and outputs, and `s3:ListBucket` on the bucket so a missing checkpoint returns 404. Grant relevant KMS permissions for customer-managed keys. Both roles must trust `ecs-tasks.amazonaws.com`.
 3. Update the account, region, role ARNs, image URI and full secret ARN in `deploy/ecs-task-definition.json`. Use a private subnet with NAT and outbound HTTPS to Google and AWS. Replace the sample identifiers, URL, duration and bucket below.
 
 ```sh
@@ -90,7 +90,13 @@ Example roster at `jobs/game-001/roster.json`
 
 Names are joined locally by team and exact digits. Missing entries and UNKNOWN produce null names. Omit the key entirely when no roster exists. A configured but unreadable roster fails the job.
 
+## Progress
+
+`pnpm analyze` shows elapsed time, the current processing step, video ranges and completed chunks as CloudWatch logs arrive. To monitor an existing job independently, run `pnpm task:logs <task-id-or-arn> --follow`. See [monitoring and recovery](PIPELINE.md#5-monitor-verify-and-recover).
+
 ## Recovery and results
+
+The managed results bucket expires new outputs and checkpoints after **seven days per object**. Download results and resume interrupted jobs promptly. Local copies, uploaded rosters and public pages are unaffected. For manual infrastructure, copy the `ExpireJobArtifacts` lifecycle rule from `deploy/stack.yaml` into the results bucket configuration.
 
 **Task stopped early?** Follow [Resume a stopped task](PIPELINE.md#resume-a-stopped-task). Check `pnpm task:logs <task-arn>`, fix the cause, then repeat your original `pnpm analyze` command with `--job-id <original-job-id>`. Keep `--start-from` unchanged. After a Gemini credit refill, you can retry without redeploying.
 

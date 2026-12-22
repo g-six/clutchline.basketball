@@ -84,6 +84,19 @@ The live command checks public visibility and duration with Google's YouTube SDK
 
 ## 5. Monitor, verify and recover
 
+The launcher polls ECS and the task's CloudWatch stream about every 15 seconds. It shows elapsed time, transfer sizes, FFmpeg and Gemini stages, video time ranges, completed chunks, checkpoint reuse and publication. The percentage counts completed chunks including restored ones. It does not predict remaining time. Per-clip event counts can include overlapping plays. The exported total uses merged events.
+
+When no new stage arrives for a minute, the launcher repeats the ECS status and last known stage. CloudWatch delivery can lag. Missing log access leaves ECS monitoring active. For detailed stages deploy the updated worker with `pnpm run deploy:aws` before the next run.
+
+To follow an existing task from another project terminal, paste its ID or full ARN. This only reads logs. Older workers show fewer stages.
+
+```bash
+read -r -p "ECS task ARN or ID: " TASK
+pnpm task:logs "$TASK" --follow
+```
+
+Follow mode uses `logs:GetLogEvents` and `ECS_LOG_GROUP` from the deployment. It exits on a terminal worker message. If the task was killed without a final log, press Ctrl+C to stop following and use the ECS status command below.
+
 In another terminal with the same AWS profile, load only the generated AWS settings. Substitute the printed task ARN.
 
 ```bash
@@ -115,6 +128,10 @@ Open `game_report.html` locally for the reconciled team box scores. Select Play-
 - To revert an image, set ECS_TASK_DEFINITION in the shell to a prior active revision ARN with compatible infrastructure. Unset it to return to the generated revision.
 
 ### Resume a stopped task
+
+**Retention window** — Run `pnpm run deploy:aws` once to update the worker, its IAM role and the S3 lifecycle rule. The worker tags each new result and checkpoint with `clutchline=job-artifact`. S3 Lifecycle expires matching objects under `jobs/` seven days after each write, rounded up to midnight UTC. Deletion is asynchronous. Existing untagged objects, rosters, published pages and local downloads are unaffected.
+
+Resume within seven days of the earliest checkpoint. Reading a checkpoint does not reset its age. If checkpoints have expired, the worker must repeat missing analysis. Check YouTube Studio before retrying an MP4 upload because an expired media checkpoint can lead to a duplicate upload.
 
 **Run the original `pnpm analyze` command with its original `--job-id`.** This starts a new Fargate task that reads completed chunks from S3. The ECS task ID identifies one attempt. The analysis job ID identifies the saved work across attempts.
 

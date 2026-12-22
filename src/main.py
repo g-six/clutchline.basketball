@@ -14,12 +14,9 @@ from pydantic import ValidationError
 from . import analyzer
 from .aggregator import export, merge
 from .config import Config
+from .progress import log
 from .s3_io import Store
 from .schemas import Chunk, Roster
-
-
-def log(message, **fields):
-    print(json.dumps(dict(message=message, **fields)), flush=True)
 
 
 class Stopped(BaseException):
@@ -91,8 +88,16 @@ def process(cfg, store, stop, started, path=None, meta=None, calibration=None):
             if cfg.roster_s3_key
             else Roster()
         )
-        for index, (start, end) in enumerate(cfg.windows()):
+        windows = list(cfg.windows())
+        log(
+            "analysis_plan",
+            total=len(windows),
+            start=cfg.start_from_seconds,
+            end=cfg.video_duration_seconds,
+        )
+        for index, (start, end) in enumerate(windows):
             stop.check()
+            log("chunk_start", index=index, total=len(windows), start=start, end=end)
             name = f"chunk_{index}.json"
             raw = store.read(store.prefix + "checkpoints/" + name, optional=True)
             if raw is None:
@@ -105,10 +110,12 @@ def process(cfg, store, stop, started, path=None, meta=None, calibration=None):
                         from .media import gemini_clip
 
                         with gemini_clip(api, path, start, end, stop) as uri:
+                            log("gemini_analysis")
                             plays, usage = analyzer.analyze(
                                 api, cfg, start, end, clip_uri=uri
                             )
                     else:
+                        log("gemini_analysis")
                         plays, usage = analyzer.analyze(api, cfg, start, end)
                 finally:
                     stop.interruptible = False
@@ -144,6 +151,8 @@ def process(cfg, store, stop, started, path=None, meta=None, calibration=None):
                 "chunk_complete",
                 job_id=cfg.job_id,
                 index=index,
+                total=len(windows),
+                end=end,
                 resumed=raw is not None,
                 event_count=len(chunk.events),
             )
@@ -157,6 +166,7 @@ def process(cfg, store, stop, started, path=None, meta=None, calibration=None):
             event_count=len(events),
             duration_seconds=round(time.monotonic() - started, 3),
         )
+        log("export", event_count=len(events))
         export(folder, events, cfg, roster, state, calibration)
         if (
             os.getenv("SITE_BUCKET")
@@ -170,6 +180,7 @@ def process(cfg, store, stop, started, path=None, meta=None, calibration=None):
                 if os.getenv(side + "_HEX")
             }
             if path and len(swatches) < 2 and events:
+                log("jersey_sampling")
                 from .jersey import extract
 
                 stop.interruptible = True
@@ -191,6 +202,7 @@ def process(cfg, store, stop, started, path=None, meta=None, calibration=None):
                 finally:
                     stop.interruptible = False
             state["jersey_hex"] = swatches
+            log("publishing_site")
             state["site_url"] = publish(
                 store.client,
                 os.environ["SITE_BUCKET"],
@@ -209,6 +221,7 @@ def process(cfg, store, stop, started, path=None, meta=None, calibration=None):
             )
             (folder / "job_manifest.json").write_text(json.dumps(state, indent=2))
         extra = ("shot_chart.csv", "unresolved_shot_locations.csv") if meta else ()
+        log("saving_outputs")
         for filename in (
             "events.csv",
             "events.json",

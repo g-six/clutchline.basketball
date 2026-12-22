@@ -78,6 +78,13 @@ Resources:
     Properties:
       LifecycleConfiguration:
         Rules:
+          - Id: ExpireJobArtifacts
+            Prefix: jobs/
+            TagFilters:
+              - Key: clutchline
+                Value: job-artifact
+            Status: Enabled
+            ExpirationInDays: 7
           - Id: ExpireVideoInputs
             Prefix: ingest/
             Status: Enabled
@@ -223,10 +230,13 @@ Resources:
                 Action: s3:DeleteObject
                 Resource: !Sub '${Results.Arn}/ingest/*'
               - Effect: Allow
-                Action: s3:PutObject
+                Action: [s3:PutObject, s3:PutObjectTagging]
                 Resource:
                   - !Sub '${Results.Arn}/jobs/*/checkpoints/*'
                   - !Sub '${Results.Arn}/jobs/*/output/*'
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource:
                   - !Sub '${SiteBucket.Arn}/index.html'
                   - !Sub '${SiteBucket.Arn}/games/*/index.html'
   BuildLogs:

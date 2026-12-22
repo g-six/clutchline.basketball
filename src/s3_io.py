@@ -28,7 +28,11 @@ class Store:
 
     def put(self, key, data, mime="application/json"):
         self.client.put_object(
-            Bucket=self.bucket, Key=self.prefix + key, Body=data, ContentType=mime
+            Bucket=self.bucket,
+            Key=self.prefix + key,
+            Body=data,
+            ContentType=mime,
+            Tagging="clutchline=job-artifact",
         )
 
     def checkpoint(self, name, state):

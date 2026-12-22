@@ -1,3 +1,4 @@
+import { progressMonitor } from "./progress.mjs";
 import { mediaInput, stageMedia } from "./media.mjs";
 import { taskLogs } from "./task-logs.mjs";
 import { withVisibility } from "./visibility.mjs";
@@ -260,17 +261,18 @@ async function main() {
       throw new Error(JSON.stringify(launch.failures ?? "Launch failed"));
     accepted();
     console.log("Task", arn);
-    let last;
+    const monitor = progressMonitor(arn);
+    if (!env.ECS_LOG_GROUP)
+      console.log(
+        "Set ECS_LOG_GROUP to see worker progress. Showing ECS status only.",
+      );
     for (let attempt = 0; ; attempt++) {
       const result = ecs("describe-tasks", "--tasks", arn);
       const task = result.tasks?.[0];
       if (!task && attempt >= 6)
         throw new Error(JSON.stringify(result.failures ?? "Task unavailable"));
-      if (task && task.lastStatus !== last) {
-        last = task.lastStatus;
-        console.log(last);
-      }
-      if (last === "STOPPED") {
+      if (task) monitor(task.lastStatus);
+      if (task?.lastStatus === "STOPPED") {
         const worker = task.containers?.find((c) => c.name === "worker");
         if (worker?.exitCode !== 0) {
           if (env.ECS_LOG_GROUP) {
@@ -293,6 +295,7 @@ async function main() {
       }
       await sleep(15000);
     }
+    console.log("Downloading results from S3");
     const dir = "results/" + job;
     mkdirSync(dir, { recursive: true });
     for (const file of [
