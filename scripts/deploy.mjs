@@ -1,4 +1,4 @@
-import { offerings } from "./gpu-regions.mjs";
+import { gpuPools, offerings } from "./gpu-regions.mjs";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -166,10 +166,7 @@ async function deploy() {
     if (!choices.length) throw new Error(
       `No matching Qwen GPU in ${region}. Check GPU_INSTANCE_TYPE and GPU_ZONE with pnpm gpu:regions ${region}.`,
     );
-    const zones = [...new Set(choices.map(({ zone }) => zone))].slice(0, 3);
-    const types = [...new Set(choices
-      .filter(({ zone }) => zones.includes(zone))
-      .map(({ type }) => type))];
+    const { types, zones } = gpuPools(choices);
     const onDemand = env.GPU_ON_DEMAND === "true";
     console.log(onDemand ? "GPU On-Demand" : "GPU Spot", types.join(", "), zones.join(", "));
     parameters.push(

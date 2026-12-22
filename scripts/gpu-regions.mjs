@@ -17,6 +17,30 @@ export function offerings(region, aws) {
     .map(([, zone]) => zone).sort().map(zone => ({ type, zone })));
 }
 
+export function gpuPools(choices) {
+  const typesByZone = new Map();
+  for (const { type, zone } of choices) {
+    if (!typesByZone.has(zone)) typesByZone.set(zone, new Set());
+    typesByZone.get(zone).add(type);
+  }
+  const groups = [[]];
+  for (const type of new Set(choices.map(({ type }) => type))) {
+    groups.push(...groups.map(group => [...group, type]));
+  }
+  // AWS may try any combination of a configured instance type and subnet.
+  const candidates = groups.slice(1).map(types => ({
+    types,
+    zones: [...typesByZone]
+      .filter(([, offered]) => types.every(type => offered.has(type)))
+      .map(([zone]) => zone)
+      .slice(0, 3),
+  }));
+  return candidates.sort((left, right) =>
+    right.types.length * right.zones.length - left.types.length * left.zones.length ||
+    right.zones.length - left.zones.length,
+  )[0];
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const regions = process.argv.slice(2);
   for (const region of regions.length ? regions : ["us-west-2"]) {

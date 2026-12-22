@@ -84,7 +84,7 @@ put-secret-value)
 describe-instance-type-offerings)
   if [ -f unavailable ]; then echo '[]'
   elif [ -f alternatives ]; then
-    echo '[["g6.xlarge","us-east-1c"],["g5.xlarge","us-east-1b"],["g6.xlarge","us-east-1d"]]'
+    echo '[["g6.xlarge","us-east-1c"],["g5.xlarge","us-east-1b"],["g5.xlarge","us-east-1c"],["g6.xlarge","us-east-1b"],["g6.xlarge","us-east-1d"]]'
   else echo '[["g6.xlarge","us-east-1c"]]'
   fi ;;
 get-caller-identity) echo 123456789012 ;;
@@ -205,9 +205,15 @@ esac`,
   assert.match(diversified, /GpuType=g5\.xlarge,g6\.xlarge GpuCapacity=SPOT/);
   assert.match(diversified, /GpuZone=us-east-1b GpuCidr=10\.72\.17\.0\/24/);
   assert.match(diversified, /GpuZoneSecondary=us-east-1c GpuCidrSecondary=10\.72\.50\.0\/24/);
-  assert.match(diversified, /GpuZoneTertiary=us-east-1d GpuCidrTertiary=10\.72\.83\.0\/24/);
-  direct.GPU_ON_DEMAND = "true";
+  assert.match(diversified, /GpuZoneTertiary= --/);
   direct.GPU_INSTANCE_TYPE = "g6.xlarge";
+  writeFileSync(cwd + "/commands", "");
+  deploy();
+  assert.match(
+    readFileSync(cwd + "/commands", "utf8"),
+    /GpuZoneTertiary=us-east-1d GpuCidrTertiary=10\.72\.83\.0\/24/,
+  );
+  direct.GPU_ON_DEMAND = "true";
   direct.GPU_ZONE = "us-east-1d";
   writeFileSync(cwd + "/commands", "");
   deploy();
