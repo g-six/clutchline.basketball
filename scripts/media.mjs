@@ -45,7 +45,7 @@ export function mediaInput(values, env, params) {
   const setting = (env.YOUTUBE_AUTO_UPLOAD ?? "true").trim().toLowerCase();
   if (!["true", "false"].includes(setting))
     throw new Error("YOUTUBE_AUTO_UPLOAD must be true or false");
-  const upload = setting === "true";
+  const upload = setting === "true" && values["youtube-replay"] === undefined;
   if (!upload && (values["youtube-privacy"] || values["youtube-title"]))
     throw new Error("YouTube upload is disabled");
   const calibration = values["court-calibration"]

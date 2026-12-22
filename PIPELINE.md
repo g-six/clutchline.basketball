@@ -99,7 +99,7 @@ aws logs tail "$ECS_LOG_GROUP" --since 30m --follow \
 
 For a stopped task, run `pnpm task:logs "$TASK_ARN"` from the deployment folder. It reads the last 20 CloudWatch events using `ECS_LOG_GROUP` and requires `logs:GetLogEvents`. It does not start another task. The launcher also requests these logs on failure when the group is configured.
 
-After exit code 0 the launcher downloads all eight outputs and checks the manifest. In the launching terminal inspect the results.
+After exit code 0 the launcher downloads the job outputs and checks the manifest. In the launching terminal inspect the results.
 
 ```bash
 ls -lh "results/$JOB_ID/"
@@ -113,6 +113,76 @@ Open `game_report.html` locally for the reconciled team box scores. Select Play-
 - If the task stopped early, correct the cause and repeat the live command with the same ID and analysis settings. Completed chunks are reused. Use a fresh ID when changing video, start time, colors, model or chunk settings.
 - For a failed launch, check CloudFormation events, the task's stopped reason, secret ARN, iam:PassRole and network access. For Gemini errors check model availability, quota and whether the video is public. See [README](README.md) for overrides and roster format.
 - To revert an image, set ECS_TASK_DEFINITION in the shell to a prior active revision ARN with compatible infrastructure. Unset it to return to the generated revision.
+
+### Resume a stopped task
+
+**Run the original `pnpm analyze` command with its original `--job-id`.** This starts a new Fargate task that reads completed chunks from S3. The ECS task ID identifies one attempt. The analysis job ID identifies the saved work across attempts.
+
+#### 1. Check the last attempt
+
+From the project root, use the AWS profile and deployment that launched the game. Paste the task ARN or task ID from the failure message.
+
+```bash
+set -a
+source .env.aws
+set +a
+read -r -p "ECS task ARN or ID: " TASK
+aws ecs describe-tasks --cluster "$ECS_CLUSTER" --tasks "$TASK" \
+  --query 'tasks[0].{status:lastStatus,exit:containers[0].exitCode,reason:stoppedReason}'
+pnpm task:logs "$TASK"
+```
+
+- If the task is still active, keep monitoring it. A disconnected launcher can leave the worker running. Avoid two active tasks for one job.
+- If it stopped with exit code 0, retrieve the results using the download command above. A failed local download does not require another analysis.
+- If it stopped early, look for the `failed` and `interrupted` lines. For Gemini HTTP 402 with depleted credits, add funds to the API key's project in [Google AI Studio](https://aistudio.google.com/) before retrying. A credit refill alone requires no redeployment.
+
+#### 2. Recover the job ID and check progress
+
+Copy `job_id` from the worker logs or the original launcher's `Job … → s3://…/jobs/…/output/` line. If the worker was killed before logging it, a recent ECS task can still expose the original ID through its overrides.
+
+```bash
+aws ecs describe-tasks --cluster "$ECS_CLUSTER" --tasks "$TASK" \
+  --query "tasks[0].overrides.containerOverrides[0].environment[?name=='JOB_ID'].value" \
+  --output text
+```
+
+Use the same Bash session for the remaining steps. The S3 listing is optional and requires `s3:ListBucket`.
+
+```bash
+read -r -p "Original analysis job ID: " JOB_ID
+aws s3 ls "s3://$S3_BUCKET/jobs/${JOB_ID:?Missing job ID}/checkpoints/"
+```
+
+Each `chunk_*.json` is a saved chunk. The worker can reuse these even if an abrupt stop prevented it from writing `last_interruption.json`. With no saved chunks, it begins at the original start time. A request interrupted before its checkpoint was saved may incur another charge.
+
+#### 3. Relaunch with matching inputs
+
+Keep the original source, team settings, duration, start time, model, FPS, chunk length, overlap and bucket. **Keep `--start-from 00:38` if that was the original value.** Advancing it changes the chunk boundaries. For an MP4, resupply the same file or a fresh signed URL for identical bytes and preserve the original upload or replay options.
+
+If you still have the `game` array from section 4 in this shell and it matches the failed run, execute only this line. Skip the line that generates a new ID.
+
+```bash
+pnpm analyze "${game[@]}" --job-id "${JOB_ID:?Missing original job ID}"
+```
+
+Otherwise, recall the original command from shell history and add or replace its `--job-id` argument. For example, for an existing YouTube input with a 38-second start, substitute the original URL and team values.
+
+```bash
+pnpm analyze "https://www.youtube.com/watch?v=abcdefghijk" \
+  --home-team "SJP" --home-color "White" \
+  --away-team "EMS" --away-color "Green" \
+  --start-from 00:38 --job-id "${JOB_ID:?Missing original job ID}"
+```
+
+#### 4. Verify the retry
+
+Use `pnpm task:logs` with the **new** task ARN. A `chunk_complete` entry with `"resumed": true` confirms reuse. The first missing chunk runs normally. After success, check `status` and `chunks_resumed` in the downloaded manifest.
+
+```bash
+cat "results/$JOB_ID/job_manifest.json"
+```
+
+If you see `Checkpoint configuration mismatch`, restore the original settings or choose a fresh job ID for a separate analysis. Keep the old checkpoints intact.
 
 ## 6. Retire the deployment
 
@@ -155,3 +225,17 @@ The original MP4 uploads as unlisted by default. YouTube may restrict uploads fr
 For MP4 publication the worker sends up to five game frames in one additional Gemini request for jersey patch locations. A median pixel sample from consistent frames sets each team's color. Lighting and compression can shift the measured color. See sampled_jersey_hex and jersey_hex in the manifest. Missing measurements and YouTube-only input use named color defaults. To override, add `--home-hex '#FFFFFF' --away-hex '#07855B'` to analyze or site, or set HOME_HEX and AWAY_HEX in .env for analyze. Providing both overrides skips frame sampling. Background shades are darkened separately for contrast.
 
 MP4 exports add shot_chart.csv and unresolved_shot_locations.csv. To supply reviewed calibration, repeat the same job with `--court-calibration file.json`. Use the manifest source_sha256, a views object keyed by camera view, and a shots object keyed by the shot chart's one-based event_index. Each view needs at least six distinct normalized [image_x,image_y,court_x,court_y] landmarks. Each shot needs view, timestamp, team, event_type and foot [image_x,image_y]. Image coordinates start at top left. Court x runs left to right and y from baseline to half court. Use a new view for any camera movement. Only reviewed points inside the calibrated area with acceptable projection error get coordinates. Others remain blank.
+
+### Timestamped replays without automatic uploads
+
+For a public YouTube source the normal YouTube command already generates replay links. To analyze an MP4 and link to an existing public or unlisted YouTube copy, set YOUTUBE_API_KEY and use the following command after deploying the updated worker.
+
+```bash
+YOUTUBE_AUTO_UPLOAD=false pnpm analyze --video-file ./game.mp4 \
+  --youtube-replay "https://www.youtube.com/watch?v=naXiSBMTons" \
+  --home-team SJP --home-color White --away-team EMS --away-color Green \
+  --start-from 00:38
+```
+
+Replace the sample ID with the same cut of your recording. You can substitute --video-url with an HTTPS MP4 link for --video-file and its path. The replay option disables uploads for this job and uses only a read-only metadata lookup. No OAuth or visibility change is required. An unlisted link becomes accessible to everyone viewing the published site. Use a new job ID for a new pairing. The worker rejects duration differences over one second. Matching durations cannot rule out edits. Both recordings must start at the same frame and remain synchronized. The --start-from option skips analysis while preserving absolute playback time.
+With --start-from 00:38, Watch game opens at 38 seconds. A play six seconds into the first clip opens at 44 seconds. Rebuilding the site reads start_from_seconds from job_manifest.json and preserves the absolute event links.

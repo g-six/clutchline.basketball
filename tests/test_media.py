@@ -77,7 +77,7 @@ class MediaTests(unittest.TestCase):
                     "-i",
                     "testsrc2=size=160x96:rate=10",
                     "-t",
-                    "4",
+                    "46",
                     "-c:v",
                     "libx264",
                     str(original),
@@ -91,7 +91,7 @@ class MediaTests(unittest.TestCase):
                 away_jersey_color="white",
                 gemini_api_key="dummy",
                 media_request_id=str(uuid4()),
-                start_from_seconds=1,
+                start_from_seconds=38,
             )
             store = Mock(prefix="jobs/" + cfg.job_id + "/")
             db = {}
@@ -132,7 +132,7 @@ class MediaTests(unittest.TestCase):
             )
 
             def receive(file, config):
-                self.assertEqual(media.probe(file), 3)
+                self.assertEqual(media.probe(file), 8)
                 return Mock(uri="https://example.org/test", state="ACTIVE")
 
             api.files.upload.side_effect = receive
@@ -143,7 +143,7 @@ class MediaTests(unittest.TestCase):
                     {
                         "events": [
                             {
-                                "timestamp": "00:01",
+                                "timestamp": "00:06",
                                 "period": None,
                                 "team": "HOME",
                                 "jersey_color_observed": "red",
@@ -172,10 +172,40 @@ class MediaTests(unittest.TestCase):
                 "https://example.org/test",
             )
             row = json.loads(db["output/events.json"])[0]
-            self.assertEqual(row["timestamp"], "00:02")
-            self.assertTrue(row["youtube_link"].endswith("?t=2s"))
+            self.assertEqual(row["timestamp"], "00:44")
+            self.assertTrue(row["youtube_link"].endswith("?t=44s"))
             self.assertIsNone(row["court_x"])
             self.assertIn(b"UNRESOLVED", db["output/unresolved_shot_locations.csv"])
             self.assertEqual(
                 json.loads(db["output/job_manifest.json"])["chunks_resumed"], 1
             )
+
+    @patch("src.media.youtube_upload")
+    @patch("src.media.probe", return_value=120)
+    def test_existing_replay(self, probe, upload):
+        cfg = Mock(job_id="game", video_duration_seconds=None, start_from_seconds=38)
+        store = Mock(prefix="jobs/game/")
+        request = {
+            "job": "game",
+            "limit": 1,
+            "privacy": "unlisted",
+            "upload": False,
+            "replay": {"id": "abcdefghijk", "duration": 120, "privacy": "unlisted"},
+        }
+        store.read.side_effect = lambda key, optional=False: (
+            None if optional else request
+        )
+        store.client.head_object.return_value = {"ContentLength": 1}
+        with (
+            tempfile.NamedTemporaryFile() as f,
+            patch("src.media.shutil.disk_usage", return_value=Mock(free=50 * 1024**3)),
+        ):
+            _, meta, _ = media.prepare(cfg, store, Path(f.name), Shutdown())
+            self.assertEqual(
+                meta["youtube_url"], "https://www.youtube.com/watch?v=abcdefghijk"
+            )
+            self.assertEqual(meta["youtube_privacy"], "unlisted")
+            request["replay"]["duration"] = 100
+            with self.assertRaisesRegex(ValueError, "durations differ"):
+                media.prepare(cfg, store, Path(f.name), Shutdown())
+        upload.assert_not_called()

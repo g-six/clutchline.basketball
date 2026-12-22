@@ -23,7 +23,7 @@ For every live run, [enable YouTube Data API v3](https://console.cloud.google.co
 
 **Keep the launcher running until it confirms restoration.** A public video can appear in search, recommendations and subscriber notifications. Switching back to unlisted cannot retract views or shared links. If cleanup is interrupted, check YouTube Studio or run `pnpm youtube:restore VIDEO_ID` from the original working directory.
 
-The launcher generates a job ID, launches one Fargate task, polls every 15 seconds and downloads all eight files to `results/<job-id>/`. To resume a stopped job, pass `--job-id game-001` with the original ID and matching inputs. Interrupting the launcher leaves the ECS task running.
+The launcher generates a job ID, launches one Fargate task, polls every 15 seconds and downloads the job outputs to `results/<job-id>/`. To resume a stopped job, pass `--job-id game-001` with the original ID and matching inputs. Interrupting the launcher leaves the ECS task running.
 
 Add `--dry-run --duration 5400` to inspect overrides without contacting AWS or YouTube. Run `pnpm test` for an offline launcher test on Linux or macOS.
 
@@ -92,6 +92,8 @@ Names are joined locally by team and exact digits. Missing entries and UNKNOWN p
 
 ## Recovery and results
 
+**Task stopped early?** Follow [Resume a stopped task](PIPELINE.md#resume-a-stopped-task). Check `pnpm task:logs <task-arn>`, fix the cause, then repeat your original `pnpm analyze` command with `--job-id <original-job-id>`. Keep `--start-from` unchanged. After a Gemini credit refill, you can retry without redeploying.
+
 Each validated clip is saved under `s3://$S3_BUCKET/jobs/$JOB_ID/checkpoints/chunk_{index}.json`, starting at zero. Retry with the same job ID and analysis inputs. Mismatched checkpoints fail validation. Use a new ID for changed footage or analysis settings and avoid concurrent tasks for one ID. SIGTERM interrupts analysis and records progress in `checkpoints/last_interruption.json` when possible. An in-flight call may be billed again if its checkpoint never reached S3. The interruption file is historical.
 
 The worker stages files in `/tmp/$JOB_ID/` and uploads to `s3://$S3_BUCKET/jobs/$JOB_ID/output/`.
@@ -117,3 +119,5 @@ With Python 3 installed, run `pnpm review results/<job-id>` (replace the placeho
 See [the run guide](PIPELINE.md#mp4-input-and-public-game-pages) for direct MP4 links, local videos, jersey sampling, calibration and site publication. The managed deployment publishes stats and replay links, **including unlisted videos**, through CloudFront. Set `PUBLISH_SITE=false` to skip publication. Public pages persist after Fargate exits.
 
 Rebuild a game offline with Python 3.11+ and `pnpm site results/GAME_ID --home-color White --away-color Green`. Open `site/index.html` inside the results folder. Supply player_box_score.csv, team_box_score.csv for modern exports, and events.json or events.csv for replays. No Google credentials are needed.
+
+Use `--youtube-replay URL` with an MP4 for [timestamped YouTube replays without OAuth or uploads](PIPELINE.md#timestamped-replays-without-automatic-uploads). The public or unlisted copy must match the MP4 timeline.

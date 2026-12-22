@@ -1,8 +1,8 @@
 import csv
 import json
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from .court import LOCATION, shot_files
+from .replay import replay_url
 from .report import render
 from .review import write_review
 from .schemas import Event
@@ -137,16 +137,10 @@ def scores(events, cfg, roster):
 
 def export(folder, events, cfg, roster, manifest, calibration=None):
     players, teams = scores(events, cfg, roster)
-    url = urlsplit(cfg.youtube_url or "")
-    query = [(k, v) for k, v in parse_qsl(url.query) if k not in ("t", "start", "end")]
-    rows = []
-    for e in events:
-        link = urlunsplit(
-            url._replace(query=urlencode(query + [("t", f"{e.seconds}s")]), fragment="")
-        )
-        rows.append(
-            dict(**e.model_dump(), youtube_link=link if cfg.youtube_url else None)
-        )
+    rows = [
+        dict(**e.model_dump(), youtube_link=replay_url(cfg.youtube_url, e.seconds))
+        for e in events
+    ]
     event_fields = [*Event.model_fields, "youtube_link"]
     if cfg.media_request_id:
         shot_files(folder, rows, calibration, manifest)

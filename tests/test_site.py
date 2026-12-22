@@ -53,11 +53,17 @@ class SiteTest(unittest.TestCase):
                 json.dumps([dict(event, timestamp="83:21", period=4), event])
             )
             root = source / "site"
+            (source / "job_manifest.json").write_text(
+                json.dumps({"start_from_seconds": 38})
+            )
             build(source, root, colors)
             page = (root / "index.html").read_text()
             self.assertLess(page.index("81:58"), page.index("83:21"))
             self.assertIn("Unattributed / Team</th><td>3", page)
-            self.assertIn("youtu.be", page)
+            self.assertIn(
+                'class="watch" href="https://youtu.be/abcdefghijk?t=38s"', page
+            )
+            self.assertIn("https://youtu.be/abcdefghijk?t=4918s", page)
             self.assertNotIn("<bad>", page)
             for side in colors:
                 self.assertIn(f"player/7/index.html#{side}", page)

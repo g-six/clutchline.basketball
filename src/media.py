@@ -4,6 +4,7 @@ import hashlib
 import ipaddress
 import json
 import math
+import re
 import shutil
 import socket
 import subprocess
@@ -190,7 +191,27 @@ def prepare(cfg, store, path, stop):
         "source_duration_seconds": total,
         "upload": req["upload"],
     }
+    replay = req.get("replay")
+    if replay is not None:
+        if (
+            req["upload"]
+            or not re.fullmatch(r"[a-zA-Z0-9_-]{11}", replay["id"])
+            or replay["privacy"] not in ("public", "unlisted")
+        ):
+            raise ValueError("Invalid YouTube replay")
+        if abs(total - replay["duration"]) > 1:
+            raise ValueError("YouTube replay and MP4 durations differ")
+        meta.update(
+            youtube_url="https://www.youtube.com/watch?v=" + replay["id"],
+            youtube_privacy=replay["privacy"],
+        )
     prev = store.read(store.prefix + "checkpoints/media.json", optional=True)
+    if (
+        prev
+        and not req["upload"]
+        and prev.get("youtube_url") != meta.get("youtube_url")
+    ):
+        raise ValueError("Use a new job ID when changing YouTube replays")
     if req.get("calibration") and req["calibration"].get("source_sha256") != digest:
         raise ValueError("Court calibration belongs to another source file")
     if prev is not None:

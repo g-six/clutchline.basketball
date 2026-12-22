@@ -49,6 +49,7 @@ async function main() {
       "start-from": { type: "string", default: "00:00" },
       "video-url": { type: "string" },
       "video-file": { type: "string" },
+      "youtube-replay": { type: "string" },
       "youtube-title": { type: "string" },
       "youtube-privacy": { type: "string" },
       "court-calibration": { type: "string" },
@@ -59,7 +60,7 @@ async function main() {
     },
   });
   const usage =
-    'pnpm analyze (<youtube-url> | --video-url HTTPS_URL | --video-file FILE) [--youtube-title TITLE] [--youtube-privacy unlisted|private|public] [--court-calibration FILE] [--home-color "White"] [--away-color "Navy"] [--home-hex "#FFFFFF"] [--away-hex "#007850"] [--home-team "Lions"] [--away-team "Bears"] [--start-from MM:SS] [--duration SECONDS] [--job-id ID] [--dry-run]';
+    'pnpm analyze (<youtube-url> | --video-url HTTPS_URL | --video-file FILE) [--youtube-replay URL] [--youtube-title TITLE] [--youtube-privacy unlisted|private|public] [--court-calibration FILE] [--home-color "White"] [--away-color "Navy"] [--home-hex "#FFFFFF"] [--away-hex "#007850"] [--home-team "Lions"] [--away-team "Bears"] [--start-from MM:SS] [--duration SECONDS] [--job-id ID] [--dry-run]';
   if (values.help) return console.log(usage);
   const mp4 = positionals.length === 0;
   if (
@@ -68,6 +69,7 @@ async function main() {
       [
         "video-url",
         "video-file",
+        "youtube-replay",
         "youtube-title",
         "youtube-privacy",
         "court-calibration",
@@ -87,8 +89,9 @@ async function main() {
   const [minutes, seconds] = start.split(":").map(Number);
   const offset = minutes * 60 + seconds;
   let id;
-  if (!mp4) {
-    const url = new URL(positionals[0]);
+  const replay = values["youtube-replay"];
+  if (!mp4 || replay !== undefined) {
+    const url = new URL(replay ?? positionals[0]);
     id =
       url.hostname === "youtu.be"
         ? url.pathname.slice(1)
@@ -139,6 +142,19 @@ async function main() {
   if (media) params.MEDIA_REQUEST_ID = media.id;
   let visibility;
   if (media) {
+    if (replay !== undefined) {
+      console.log(
+        "Using existing YouTube replay. No upload or visibility changes.",
+      );
+      if (!values["dry-run"]) {
+        const info = await videoMetadata(id, required("YOUTUBE_API_KEY"));
+        media.replay = {
+          id,
+          duration: Number(info.duration),
+          privacy: info.visibility,
+        };
+      }
+    }
     console.log("FFprobe will check video length in Fargate.");
   } else if (
     !values["dry-run"] ||

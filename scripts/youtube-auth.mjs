@@ -6,13 +6,46 @@ import { pathToFileURL } from "node:url";
 
 const tokenFile = ".youtube-token.json";
 
+class SetupError extends Error {}
+
 function client(redirect) {
-  const { YOUTUBE_CLIENT_ID: id, YOUTUBE_CLIENT_SECRET: secret } = process.env;
-  if (!id || !secret)
-    throw new Error(
-      "Set YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET in .env using a Desktop OAuth client.",
+  const keys = ["YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET"];
+  const missing = keys.filter((key) => !process.env[key]?.trim());
+  if (missing.length)
+    throw new SetupError(
+      "Missing " +
+        missing.join(" and ") +
+        ". Set uncommented values in the project root .env using a Desktop OAuth client. Check for empty shell overrides.",
     );
-  return new auth.OAuth2(id, secret, redirect);
+  return new auth.OAuth2(
+    process.env.YOUTUBE_CLIENT_ID.trim(),
+    process.env.YOUTUBE_CLIENT_SECRET.trim(),
+    redirect,
+  );
+}
+
+export function authFailure(error) {
+  if (error instanceof SetupError) return error.message;
+  const code = error.response?.data?.error ?? error.code;
+  switch (code) {
+    case "invalid_client":
+      return "Google rejected the OAuth client. Check that the ID and secret belong to the same Desktop app.";
+    case "invalid_grant":
+      return "The authorization code expired or was rejected. Run pnpm youtube:auth again and open the new link.";
+    case "redirect_uri_mismatch":
+      return "Google rejected the local callback. Use a Desktop app OAuth client.";
+    case "access_denied":
+      return "Google denied access. Check the OAuth test users and grant access with the channel owner account.";
+    case "EACCES":
+    case "EPERM":
+      return "Permission denied. Check loopback access and write access to the project folder.";
+    case "ENOTFOUND":
+    case "ETIMEDOUT":
+    case "ECONNRESET":
+      return "Cannot reach Google. Check your network and proxy settings.";
+    default:
+      return "YouTube authorization failed. Check the Desktop client credentials, consent screen test users and channel access, then retry.";
+  }
 }
 
 export function ownerClient() {
@@ -65,7 +98,15 @@ async function authorize() {
         url,
     );
     const code = await new Promise((resolve, reject) => {
-      timer = setTimeout(() => reject(new Error("Timed out")), 300000);
+      timer = setTimeout(
+        () =>
+          reject(
+            new SetupError(
+              "Authorization timed out. Run pnpm youtube:auth again and open the new link on the same computer within five minutes.",
+            ),
+          ),
+        300000,
+      );
       server.on("request", (req, res) => {
         const callback = new URL(req.url, redirect);
         if (
@@ -83,11 +124,14 @@ async function authorize() {
           .end("Return to your terminal to check authorization.");
         const code = callback.searchParams.get("code");
         if (code) resolve(code);
-        else reject(new Error("Authorization declined"));
+        else reject({ code: callback.searchParams.get("error") });
       });
     });
     const { tokens } = await oauth.getToken({ code, codeVerifier });
-    if (!tokens.refresh_token) throw new Error("No refresh token");
+    if (!tokens.refresh_token)
+      throw new SetupError(
+        "Google returned no refresh token. Retry pnpm youtube:auth and grant offline access.",
+      );
     const temporary = tokenFile + "." + randomUUID();
     writeFileSync(
       temporary,
@@ -106,10 +150,8 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  authorize().catch(() => {
-    console.error(
-      "YouTube authorization failed. Check the Desktop client credentials, consent screen test users and channel access, then retry.",
-    );
+  authorize().catch((error) => {
+    console.error(authFailure(error));
     process.exitCode = 1;
   });
 }

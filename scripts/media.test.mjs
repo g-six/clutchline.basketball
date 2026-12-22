@@ -41,7 +41,12 @@ esac`,
       );
       const url = "https://example.org/video.mp4?sig=sensitive";
       const args = [
+        "--import",
+        resolve("scripts/fixtures/youtube.mjs"),
         resolve("scripts/analyze.mjs"),
+        ...(!local
+          ? ["--youtube-replay", "https://youtu.be/abcdefghijk?t=42"]
+          : []),
         ...(local ? ["--video-file", "game.mp4"] : ["--video-url", url]),
         "--job-id",
         "test",
@@ -50,7 +55,9 @@ esac`,
       ];
       const env = {
         PATH: cwd + ":" + process.env.PATH,
-        YOUTUBE_AUTO_UPLOAD: "false",
+        YOUTUBE_AUTO_UPLOAD: local ? "false" : "true",
+        TEST_VISIBILITY: "unlisted",
+        YOUTUBE_API_KEY: "fake-key",
         AWS_DEFAULT_REGION: "us-east-1",
         ECS_CLUSTER: "demo",
         ECS_SUBNETS: "subnet",
@@ -76,7 +83,15 @@ esac`,
       const request = JSON.parse(readFileSync(cwd + "/request.json", "utf8"));
       if (local)
         assert.equal(readFileSync(cwd + "/source.mp4", "utf8"), "test bytes");
-      else assert.equal(request.url, url);
+      else {
+        assert.equal(request.url, url);
+        assert.deepEqual(request.replay, {
+          id: "abcdefghijk",
+          duration: 5451,
+          privacy: "unlisted",
+        });
+        assert.ok(!readdirSync(cwd).includes("operations"));
+      }
       assert.equal(request.upload, false);
       const task = JSON.parse(overrides);
       assert.equal(task.cpu, "8192");

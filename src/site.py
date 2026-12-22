@@ -9,6 +9,7 @@ from html import escape
 from pathlib import Path
 
 from .contrast import backdrop
+from .replay import replay_url
 from .report import HEADINGS, STATS, line, totals
 from .site_style import SCRIPT, STYLE
 
@@ -81,7 +82,9 @@ def plays(events, names):
     )
 
 
-def generate(folder, players, teams, events, colors, video_url=None, swatches=None):
+def generate(
+    folder, players, teams, events, colors, video_url=None, swatches=None, start=0
+):
     folder.mkdir(parents=True, exist_ok=True)
     slugs = {s: team_slug(colors[s], s) for s in SIDES}
     if len(set(slugs.values())) < 2:
@@ -171,17 +174,10 @@ def generate(folder, players, teams, events, colors, video_url=None, swatches=No
         <text x="26" y="37" fill="white" stroke="#101823" stroke-width="3" paint-order="stroke" font-size="14" text-anchor="middle">{names[side][:3] if "&" not in names[side] else side[0]}</text></svg>
         {names[side]}<small>{side.title()} · {escape(colors[side].title())}</small></a>"""
 
-    watch = video(
-        video_url
-        or next(
-            (
-                e["youtube_link"].split("&t=")[0]
-                for e in events
-                if video(e.get("youtube_link"))
-            ),
-            "",
-        )
+    recording = video_url or next(
+        (e["youtube_link"] for e in events if video(e.get("youtube_link"))), None
     )
+    watch = video(replay_url(recording, start)) if video(recording) else ""
     hero = f'<header class="score">{score(away)}<b>Final</b>{score(home)}</header>'
     if watch:
         hero += f'<a class="watch" href="{watch}" target="_blank" rel="noreferrer"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2 1L11 6L2 11Z"/></svg> &nbsp; Watch game</a>'
@@ -326,7 +322,13 @@ def build(source, folder, colors, video_url=None, private=False, swatches=None):
         video_url = None
         for event in events:
             event["youtube_link"] = None
-    generate(folder, players, teams, events, colors, video_url, swatches)
+    manifest = source / "job_manifest.json"
+    start = (
+        json.loads(manifest.read_text()).get("start_from_seconds", 0)
+        if manifest.exists()
+        else 0
+    )
+    generate(folder, players, teams, events, colors, video_url, swatches, start)
 
 
 if __name__ == "__main__":
