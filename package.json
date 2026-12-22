@@ -11,6 +11,11 @@
     "task:logs": "node --env-file-if-exists=.env --env-file-if-exists=.env.aws scripts/task-logs.mjs",
     "site": "python3 -m src.site",
     "report": "python3 -m src.report",
+    "recover:setup": "python3 -m venv utilities/.venv && utilities/.venv/bin/python -m pip install 'boto3>=1.36,<2' 'pydantic>=2,<3'",
+    "recover": "utilities/.venv/bin/python utilities/recover.pyz",
+    "recover:scan": "utilities/.venv/bin/python utilities/recover.pyz",
+    "recover:apply": "utilities/.venv/bin/python utilities/recover.pyz --apply",
+    "recover:verify": "utilities/.venv/bin/python utilities/recover.pyz",
     "review": "python3 -m src.review",
     "test": "node --test scripts/*.test.mjs",
     "deploy:aws": "pnpm test && node --env-file-if-exists=.env scripts/deploy.mjs"
