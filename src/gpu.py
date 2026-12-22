@@ -8,17 +8,21 @@ from io import BytesIO
 from types import SimpleNamespace
 from zipfile import ZipFile
 
+from pydantic import ValidationError
+
 from .analyzer import instruction
 from .progress import log
 from .s3_io import Store
-from .schemas import Chunk, Plays
+from .schemas import Chunk, Event, Plays
 from .spot import MODEL
 
 
 def parse(text, start, end, fingerprint):
-    events = Plays.model_validate_json(
-        text.strip().removeprefix("```json").removesuffix("```")
-    ).events
+    text = text.strip()
+    fence = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, re.I | re.S)
+    if fence:
+        text = fence.group(1)
+    events = Plays.model_validate_json(text).events
     for e in events:
         t = start + e.seconds
         if not start <= t < end:
@@ -32,6 +36,22 @@ def parse(text, start, end, fingerprint):
         fingerprint=fingerprint,
         usage={"provider": "qwen"},
     )
+
+
+def validation_feedback(error):
+    if not isinstance(error, ValidationError):
+        return "Timestamp outside the requested window"
+    fields = set(Plays.model_fields) | set(Event.model_fields)
+    issues = []
+    for item in error.errors(
+        include_input=False, include_context=False, include_url=False
+    )[:8]:
+        location = ".".join(
+            str(part) if isinstance(part, int) or part in fields else "<unexpected field>"
+            for part in item["loc"]
+        )
+        issues.append(f"{location or 'response'}: {item['type']}")
+    return "; ".join(issues)
 
 
 def load(plan):
@@ -55,7 +75,7 @@ def load(plan):
     system = instruction(cfg, True).replace("1080p frames", "sampled frames")
 
     @torch.inference_mode()
-    def predict(images, duration, retry):
+    def predict(images, duration, feedback):
         content = []
         for i in range(len(images)):
             content.extend(
@@ -68,9 +88,11 @@ def load(plan):
             f"Return JSON only for [0,{duration}) seconds. Use this schema: "
             + json.dumps(Plays.model_json_schema())
         )
-        if retry:
+        if feedback:
             prompt += (
-                " Check every required property, enum and MM:SS timestamp. No Markdown."
+                " The previous response failed validation: "
+                + feedback
+                + ". Correct these errors and return a complete JSON object, without Markdown."
             )
         content.append({"type": "text", "text": prompt})
         text = processor.apply_chat_template(
@@ -117,16 +139,24 @@ def run(store, key, fingerprint, job):
                     Image.open(BytesIO(z.read(name))).convert("RGB")
                     for name in sorted(z.namelist())
                 ]
+            feedback = None
             for retry in (False, True):
-                text = predict(images, end - start, retry)
+                text = predict(images, end - start, feedback)
                 try:
                     data = parse(text, start, end, fingerprint).model_dump()
                     break
-                except ValueError:
+                except ValueError as error:
+                    feedback = validation_feedback(error)
+                    log(
+                        "gpu_invalid_response",
+                        index=i,
+                        attempt=2 if retry else 1,
+                        errors=feedback,
+                    )
                     if retry:
                         if not plan["fallback"]:
                             raise RuntimeError(
-                                f"Invalid Qwen response for window {i}"
+                                f"Invalid Qwen response for window {i}: {feedback}"
                             ) from None
                         data = {"invalid": True}
             store.put(result.removeprefix(store.prefix), json.dumps(data).encode())

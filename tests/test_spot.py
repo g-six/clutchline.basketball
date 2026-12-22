@@ -62,6 +62,29 @@ class Spot(unittest.TestCase):
         with self.assertRaises(ValueError):
             gpu.parse(self.text, 38, 39, self.fp)
 
+    def test_parse_fenced_json(self):
+        for fence in ("", "json", "JSON"):
+            with self.subTest(fence=fence):
+                chunk = gpu.parse(f"```{fence}\n{self.text}\n```", 38, 40, self.fp)
+                self.assertEqual(chunk.events[0].timestamp, "00:39")
+
+    def test_validation_feedback_excludes_response_content(self):
+        data = json.loads(self.text)
+        data["events"][0]["team"] = "private value"
+        data["events"][0]["private key"] = "private value"
+        with self.assertRaises(ValueError) as raised:
+            gpu.parse(json.dumps(data), 38, 40, self.fp)
+        feedback = gpu.validation_feedback(raised.exception)
+        self.assertIn("events.0.team: literal_error", feedback)
+        self.assertIn("events.0.<unexpected field>: extra_forbidden", feedback)
+        self.assertNotIn("private", feedback)
+        with self.assertRaises(ValueError) as raised:
+            gpu.parse(self.text, 38, 39, self.fp)
+        self.assertEqual(
+            gpu.validation_feedback(raised.exception),
+            "Timestamp outside the requested window",
+        )
+
     @patch.dict(os.environ, GPU_QUEUE="q", GPU_DEFINITION="def", GPU_STACK="stack")
     def test_cancel(self):
         batch = Mock()
@@ -179,9 +202,31 @@ class Spot(unittest.TestCase):
             gpu.run(self.store, key, self.fp, "batch")
         load.assert_called_once()
         self.assertEqual(load.return_value.call_count, 2)
+        self.assertIsNone(load.return_value.call_args_list[0].args[2])
+        self.assertIn("json_invalid", load.return_value.call_args_list[1].args[2])
         self.assertEqual(
             spot.candidate(self.store, self.root, 0, 38, 40, self.fp, False)
             .events[0]
             .seconds,
             39,
         )
+
+    @patch("src.gpu.load")
+    def test_gpu_invalid_response_reports_validation_error(self, load):
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("Pillow is installed in the GPU image")
+        key = "jobs/demo/" + self.root + "plan.json"
+        self.files[key + ".lease"] = json.dumps(time.time())
+        self.files[key] = json.dumps({"windows": [[0, 38, 40]], "fallback": False})
+        data = io.BytesIO()
+        with ZipFile(data, "w") as z, z.open("001.jpg", "w") as f:
+            Image.new("RGB", (64, 64)).save(f, "JPEG")
+        self.store.client.get_object.return_value = {"Body": io.BytesIO(data.getvalue())}
+        self.store.client.list_objects_v2.return_value = {"KeyCount": 0}
+        load.return_value.return_value = "private invalid output"
+        with self.assertRaisesRegex(RuntimeError, "window 0: response: json_invalid") as raised:
+            gpu.run(self.store, key, self.fp, "batch")
+        self.assertNotIn("private", str(raised.exception))
+        self.assertNotIn("jobs/demo/" + self.root + "results/0.json", self.files)
