@@ -68,6 +68,31 @@ class Spot(unittest.TestCase):
                 chunk = gpu.parse(f"```{fence}\n{self.text}\n```", 38, 40, self.fp)
                 self.assertEqual(chunk.events[0].timestamp, "00:39")
 
+    def test_qwen_decoding_schema_rejects_unsupported_event_codes(self):
+        try:
+            from lmformatenforcer import JsonSchemaParser
+        except ImportError:
+            self.skipTest("lm-format-enforcer is installed in the GPU image")
+        sample = event(1, "00").model_dump()
+        for code, timestamp, expected in (
+            ("AST", "00:01", True),
+            ("ASSIST", "00:01", False),
+            ("AST", "00:02", False),
+        ):
+            with self.subTest(code=code, timestamp=timestamp):
+                parser = JsonSchemaParser(gpu.window_schema(2))
+                text = json.dumps(
+                    {"events": [sample | {"event_type": code, "timestamp": timestamp}]}
+                )
+                for char in text:
+                    if char not in parser.get_allowed_characters():
+                        break
+                    parser = parser.add_character(char)
+                else:
+                    self.assertEqual(parser.can_end(), expected)
+                    continue
+                self.assertFalse(expected, "Valid JSON was rejected at " + repr(char))
+
     def test_validation_feedback_excludes_response_content(self):
         data = json.loads(self.text)
         data["events"][0]["team"] = "private value"

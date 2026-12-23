@@ -54,13 +54,30 @@ def validation_feedback(error):
     return "; ".join(issues)
 
 
+def window_schema(duration):
+    schema = Plays.model_json_schema()
+    event_schema = schema.pop("$defs")["Event"]
+    schema["properties"]["events"]["items"] = event_schema
+    event_schema["properties"]["timestamp"] = {
+        "type": "string",
+        "enum": [f"{second // 60:02}:{second % 60:02}" for second in range(duration)],
+    }
+    return schema
+
+
 def load(plan):
     import torch
+    from lmformatenforcer import JsonSchemaParser
+    from lmformatenforcer.integrations.transformers import (
+        build_token_enforcer_tokenizer_data,
+        build_transformers_prefix_allowed_tokens_fn,
+    )
     from transformers import AutoProcessor, Qwen2_5_VLForConditionalGeneration
 
     if not torch.cuda.is_available():
         raise RuntimeError("GPU unavailable")
     processor = AutoProcessor.from_pretrained(MODEL, revision=plan["revision"])
+    tokenizer_data = build_token_enforcer_tokenizer_data(processor.tokenizer)
     model = Qwen2_5_VLForConditionalGeneration.from_pretrained(
         MODEL,
         revision=plan["revision"],
@@ -84,9 +101,11 @@ def load(plan):
                     {"type": "image"},
                 ]
             )
+        schema = window_schema(duration)
         prompt = (
             f"Return JSON only for [0,{duration}) seconds. Use this schema: "
-            + json.dumps(Plays.model_json_schema())
+            + json.dumps(schema, separators=(",", ":"))
+            + " Use event_type codes exactly as listed. Record only the listed event types."
         )
         if feedback:
             prompt += (
@@ -104,7 +123,15 @@ def load(plan):
             add_generation_prompt=True,
         )
         inputs = processor(text=[text], images=images, return_tensors="pt").to("cuda")
-        output = model.generate(**inputs, max_new_tokens=3072, do_sample=False)
+        allowed_tokens = build_transformers_prefix_allowed_tokens_fn(
+            tokenizer_data, JsonSchemaParser(schema)
+        )
+        output = model.generate(
+            **inputs,
+            max_new_tokens=3072,
+            do_sample=False,
+            prefix_allowed_tokens_fn=allowed_tokens,
+        )
         return processor.decode(
             output[0, inputs.input_ids.shape[1] :], skip_special_tokens=True
         )
